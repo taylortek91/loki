@@ -73,6 +73,8 @@ impl OpenWindow {
         let Some(areas) = &self.input_region else {
             surface.set_input_region(None);
 
+            self.role.commit();
+
             return;
         };
 
@@ -87,6 +89,15 @@ impl OpenWindow {
 
         // the surface keeps its own copy, so the region can go right away
         region.destroy();
+
+        /*
+         * the region is a request, like every other setting, and it only
+         * reaches the compositor with the next commit. when nothing else
+         * changed there is no other commit coming, and the surface would
+         * keep the old region for good: a window that should let the
+         * pointer through would swallow every click.
+         */
+        self.role.commit();
     }
 
     fn hide(&mut self) {

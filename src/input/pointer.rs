@@ -60,7 +60,7 @@ impl Pointer {
         self.pressed = None;
 
         // the release will not reach this window, so the drag ends here
-        self.dragged = None;
+        self.end_drag();
 
         self.update_hovered(Vec::new())
     }
@@ -170,7 +170,31 @@ impl Pointer {
     }
 
     pub fn stop_drag(&mut self) {
-        self.dragged = None;
+        self.end_drag();
+    }
+
+    /*
+     * the drag is over: the button was let go, or the pointer left the window.
+     * the widget that was dragged is told, so it can put things back where
+     * they were, or keep what it picked up
+     */
+    fn end_drag(&mut self) {
+        let Some(index) = self.dragged.take() else {
+            return;
+        };
+
+        // a redraw since the press may have removed that target
+        let Some(target) = self.targets.get(index) else {
+            return;
+        };
+
+        let Some(handler) = &target.handlers.drag_end else {
+            return;
+        };
+
+        let point = target.point(self.x, self.y);
+
+        handler(point);
     }
 
     // keeps reporting to the target pressed on, even after the pointer leaves it

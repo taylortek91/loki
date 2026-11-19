@@ -21,6 +21,7 @@ pub struct Handlers {
     pub hover: Option<HoverHandler>,
     pub scroll: Option<ScrollHandler>,
     pub drag: Option<PointHandler>,
+    pub drag_end: Option<PointHandler>,
     pub motion: Option<PointHandler>,
     pub drop: Option<DropHandler>,
 

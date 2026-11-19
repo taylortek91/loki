@@ -37,6 +37,16 @@ impl Rectangle {
         self
     }
 
+    /*
+     * runs when the drag is over: the button was let go, or the pointer
+     * left the window. the point is where the pointer ended up
+     */
+    pub fn on_drag_end(mut self, handler: impl Fn(Point) + 'static) -> Self {
+        self.handlers.drag_end = Some(Rc::new(handler));
+
+        self
+    }
+
     // how the pointer looks while it is over the rectangle
     pub fn cursor(mut self, cursor: Cursor) -> Self {
         self.handlers.cursor = Some(cursor);

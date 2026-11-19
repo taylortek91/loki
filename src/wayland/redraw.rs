@@ -59,8 +59,14 @@ impl OpenWindow {
         // some widgets read services while drawing
         self.reads.extend(frame.reads);
 
-        // the handlers are rebuilt with the view, so each frame replaces the last frame's
-        self.pointer.set_targets(frame.targets);
+        /*
+         * the handlers are rebuilt with the view, so each frame replaces the
+         * last frame's; a hover that moved draws the window again, or the
+         * widget under the pointer keeps the look of the last frame
+         */
+        if self.pointer.set_targets(frame.targets) {
+            self.ask_for_frame();
+        }
 
         self.on_key = on_key;
 

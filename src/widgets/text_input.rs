@@ -19,7 +19,7 @@ const CURSOR_WIDTH: f32 = 1.5;
 
 pub struct TextInput {
     // the view builds a fresh input on every redraw, so the text is kept under this name
-    id: &'static str,
+    id: String,
 
     placeholder: String,
     size: f32,
@@ -37,9 +37,9 @@ pub struct TextInput {
 }
 
 impl TextInput {
-    pub fn new(id: &'static str) -> Self {
+    pub fn new(id: impl Into<String>) -> Self {
         Self {
-            id,
+            id: id.into(),
             placeholder: String::new(),
             size: 16.0,
             color: Color::BLACK,
@@ -89,7 +89,7 @@ impl TextInput {
     }
 
     // replaces what the input holds, with the cursor at the end
-    pub fn set_text(id: &'static str, text: &str) {
+    pub fn set_text(id: &str, text: &str) {
         let field = Field {
             text: String::from(text),
             cursor: text.chars().count(),
@@ -126,7 +126,7 @@ impl TextInput {
     }
 
     fn draw_cursor(&self, renderer: &mut Renderer, area: Area) {
-        let field = fields::get(self.id);
+        let field = fields::get(&self.id);
 
         let before = self.label(self.shown(&field.before_cursor()), self.color);
         let offset = before.width().resolve(area.width);
@@ -147,7 +147,7 @@ impl Widget for TextInput {
     }
 
     fn draw(&self, renderer: &mut Renderer, area: Area) {
-        let text = fields::get(self.id).text;
+        let text = fields::get(&self.id).text;
 
         // the placeholder is the text color at half strength
         let faded = Color::rgba(self.color.r, self.color.g, self.color.b, self.color.a / 2);
@@ -163,7 +163,7 @@ impl Widget for TextInput {
 
         label.draw(&mut inside, area);
 
-        if focus::has(self.id) {
+        if focus::has(&self.id) {
             self.draw_cursor(&mut inside, area);
         }
 

@@ -7,7 +7,7 @@ use super::KeyHandler;
 // the text input that typed keys go to, and what it does with them
 struct Focus {
     window: u32,
-    id: &'static str,
+    id: String,
     on_key: KeyHandler,
 }
 
@@ -28,7 +28,7 @@ pub fn drawing() -> u32 {
     DRAWING.get()
 }
 
-pub fn set(window: u32, id: &'static str, on_key: KeyHandler) {
+pub fn set(window: u32, id: String, on_key: KeyHandler) {
     FOCUS.set(Some(Focus { window, id, on_key }));
 }
 
@@ -36,7 +36,7 @@ pub fn clear() {
     FOCUS.set(None);
 }
 
-pub fn has(id: &'static str) -> bool {
+pub fn has(id: &str) -> bool {
     FOCUS.with_borrow(|focus| matches!(focus, Some(focus) if focus.id == id))
 }
 

@@ -8,7 +8,7 @@ use crate::graphics::Renderer;
 use crate::input::focus;
 use crate::timing::{self, Timing};
 
-use super::surface::OpenWindow;
+use super::surface::{OpenWindow, Role};
 
 impl OpenWindow {
     // one frame: run the view, send its settings, draw it and show it
@@ -32,7 +32,7 @@ impl OpenWindow {
         self.update_surface(&content);
 
         // 0 until the compositor configures the window, and again while it is hidden
-        if self.width == 0 || self.height == 0 {
+        if self.width == 0 || self.height == 0 || !self.shown() {
             return;
         }
 
@@ -100,12 +100,21 @@ impl OpenWindow {
         }
     }
 
+    // whether the window should be on screen; a hidden one gets no frames
+    fn shown(&self) -> bool {
+        match &self.role {
+            Role::Layer { settings, .. } => settings.visible,
+
+            _ => true,
+        }
+    }
+
     pub fn request_frame(&mut self) {
         /*
          * a hidden or unconfigured window gets no frame callbacks,
          * so the view runs right away to see if the window should show
          */
-        if self.width == 0 {
+        if self.width == 0 || !self.shown() {
             self.redraw();
 
             return;

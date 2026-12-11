@@ -223,10 +223,14 @@ impl Dispatch<WlCallback, ()> for WaylandState {
         };
 
         if clipboard_paste.active {
-            clipboard_paste.input_method.commit_string(clipboard_paste.text);
+            clipboard_paste
+                .input_method
+                .commit_string(clipboard_paste.text);
 
             // the text only lands once commit confirms it, with how many done events were seen
-            clipboard_paste.input_method.commit(clipboard_paste.done_count);
+            clipboard_paste
+                .input_method
+                .commit(clipboard_paste.done_count);
         }
 
         // gives the slot back, so fcitx5 or ibus can take it again

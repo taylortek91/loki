@@ -13,12 +13,7 @@ pub(super) fn fill(
     transform: Transform,
     gradient: &Gradient,
 ) {
-    let (shape, stops) = match gradient {
-        Gradient::Linear { angle, stops } => (linear(area, *angle), stops),
-        Gradient::Radial { stops } => (radial(area), stops),
-    };
-
-    let brush = shape.with_stops(colors(stops).as_slice());
+    let brush = brush(area, gradient);
 
     scene.fill(
         Fill::NonZero,
@@ -27,6 +22,16 @@ pub(super) fn fill(
         None,
         &bezier(path),
     );
+}
+
+// the gradient as vello paints it, spread across the area
+pub(super) fn brush(area: Area, gradient: &Gradient) -> peniko::Gradient {
+    let (shape, stops) = match gradient {
+        Gradient::Linear { angle, stops } => (linear(area, *angle), stops),
+        Gradient::Radial { stops } => (radial(area), stops),
+    };
+
+    shape.with_stops(colors(stops).as_slice())
 }
 
 // a line through the center, long enough that the first and last stops touch the corners

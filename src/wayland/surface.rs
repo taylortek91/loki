@@ -3,8 +3,13 @@ use std::collections::HashSet;
 use std::time::Instant;
 
 use smithay_client_toolkit::{
+    reexports::protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
     session_lock::SessionLockSurface,
-    shell::{WaylandSurface, wlr_layer::LayerSurface, xdg::window::Window as XdgWindow},
+    shell::{
+        WaylandSurface,
+        wlr_layer::LayerSurface,
+        xdg::{popup::Popup, window::Window as XdgWindow},
+    },
 };
 use wayland_client::{
     QueueHandle,
@@ -22,6 +27,57 @@ use super::{
     scale::Fractional,
 };
 
+/*
+ * where a window is in its life on the compositor: it is hidden, it was shown
+ * and waits for the compositor to say its size, or it is mapped and frames can
+ * be drawn and presented. everything that shows, hides, resizes or draws a
+ * window goes through here, so a stale configure can never map a hidden one.
+ */
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mapping {
+    // the view does not show it, nothing is mapped
+    Hidden,
+
+    // shown to the compositor with a commit and no buffer, waiting for the configure
+    Waiting,
+
+    // the compositor gave a size, frames are drawn and presented
+    Mapped,
+}
+
+impl Mapping {
+    // the view says the window should show
+    pub fn shown(self) -> Self {
+        match self {
+            Mapping::Hidden => Mapping::Waiting,
+
+            // shown again while already out: nothing to wait for
+            other => other,
+        }
+    }
+
+    pub fn hidden(self) -> Self {
+        Mapping::Hidden
+    }
+
+    // the compositor configured a size; only a window waiting for one is mapped by it
+    pub fn configured(self, width: u32, height: u32) -> Self {
+        if self == Mapping::Waiting && width > 0 && height > 0 {
+            return Mapping::Mapped;
+        }
+
+        self
+    }
+
+    pub fn is_mapped(self) -> bool {
+        self == Mapping::Mapped
+    }
+
+    pub fn is_hidden(self) -> bool {
+        self == Mapping::Hidden
+    }
+}
+
 // one surface on screen, with everything it needs to draw and take input
 pub struct OpenWindow {
     pub view: View,
@@ -31,6 +87,18 @@ pub struct OpenWindow {
 
     // the input region last sent, so only a real change is sent again
     pub input_region: Option<Vec<InputArea>>,
+
+    // frames left to retry after being shown, before the window draws again on its own
+    pub retries: u8,
+
+    // hidden, waiting for a configure, or mapped
+    pub mapping: Mapping,
+
+    // the background blur region last sent, in surface pixels
+    pub blur: Option<Vec<InputArea>>,
+
+    // asks the compositor to blur behind this surface, none when it lacks the protocol
+    pub background_effect: Option<ExtBackgroundEffectSurfaceV1>,
 
     pub width: u32,
     pub height: u32,
@@ -82,6 +150,14 @@ pub enum Role {
         // the size it opened at, kept for as long as the compositor leaves the size to it
         size: (u32, u32),
     },
+
+    // a menu-like surface tied to the window it hangs from, dismissed by the compositor
+    Popup {
+        popup: Popup,
+
+        // the size it opened at, kept for as long as the compositor leaves the size to it
+        size: (u32, u32),
+    },
 }
 
 // what a window runs on every redraw to find out what it shows
@@ -105,6 +181,15 @@ pub enum Content {
 impl OpenWindow {
     // a size of 0 leaves the choice to the window, which then keeps the size it asked for
     pub fn resize(&mut self, width: u32, height: u32) {
+        /*
+         * a configure for a hidden window is the answer to a commit from before
+         * it hid: taking its size would leave the window with a size it never
+         * showed at, so it is dropped and the next show asks for a new one
+         */
+        if self.mapping.is_hidden() {
+            return;
+        }
+
         let (asked_width, asked_height) = self.asked_size();
 
         self.width = match width {
@@ -116,6 +201,8 @@ impl OpenWindow {
             0 => asked_height,
             height => height,
         };
+
+        self.mapping = self.mapping.configured(self.width, self.height);
 
         self.redraw();
     }
@@ -131,6 +218,8 @@ impl OpenWindow {
 
             Role::Normal { size, .. } => *size,
 
+            Role::Popup { size, .. } => *size,
+
             // the compositor always gives a lock screen its monitor's size
             Role::Lock(_) => (0, 0),
         }
@@ -143,6 +232,8 @@ impl Role {
             Role::Layer { surface, .. } => surface.wl_surface(),
             Role::Lock(lock_surface) => lock_surface.wl_surface(),
             Role::Normal { window, .. } => window.wl_surface(),
+
+            Role::Popup { popup, .. } => popup.wl_surface(),
         }
     }
 
@@ -184,5 +275,36 @@ impl Content {
             Content::Layer(window) => (window.root, window.on_key),
             Content::Normal(window) => (window.root, window.on_key),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Mapping;
+
+    #[test]
+    fn showing_waits_for_a_configure_and_hiding_goes_back() {
+        let hidden = Mapping::Hidden;
+
+        let waiting = hidden.shown();
+        assert_eq!(waiting, Mapping::Waiting);
+
+        // a size of nothing is not a configure that can be drawn at
+        assert_eq!(waiting.configured(0, 0), Mapping::Waiting);
+        assert_eq!(waiting.configured(0, 200), Mapping::Waiting);
+
+        let mapped = waiting.configured(300, 200);
+        assert_eq!(mapped, Mapping::Mapped);
+
+        // shown again while out changes nothing
+        assert_eq!(mapped.shown(), Mapping::Mapped);
+
+        assert_eq!(mapped.hidden(), Mapping::Hidden);
+    }
+
+    #[test]
+    fn a_configure_for_a_hidden_window_does_not_map_it() {
+        // the answer to a commit from before the window hid still arrives after it
+        assert_eq!(Mapping::Hidden.configured(300, 200), Mapping::Hidden);
     }
 }

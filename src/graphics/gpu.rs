@@ -66,6 +66,9 @@ pub struct Gpu {
     surface: Surface<'static>,
     config: SurfaceConfiguration,
 
+    // set when the window was hidden and shows again: the swapchain from before is no good anymore
+    stale: bool,
+
     // one renderer for every window, see shared.rs
     vello: Rc<RefCell<vello::Renderer>>,
 
@@ -137,6 +140,8 @@ impl Gpu {
 
             surface,
             config,
+
+            stale: false,
 
             vello,
 

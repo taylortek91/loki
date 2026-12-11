@@ -7,6 +7,7 @@ use crate::Value;
 use super::{Bus, convert};
 
 #[derive(Debug, Clone, PartialEq)]
+/// a message a service sent without being asked, like a property changing.
 pub struct Signal {
     // the sender's unique name like :1.42, not a well-known name like org.mpris.MediaPlayer2.mpv
     pub(crate) sender: String,
@@ -22,21 +23,24 @@ pub struct Signals {
 }
 
 impl Signal {
+    /// the bus name of who sent it.
     pub fn sender(&self) -> &str {
         &self.sender
     }
 
+    /// the object it is about.
     pub fn path(&self) -> &str {
         &self.path
     }
 
+    /// what it carries, in the order the interface declares them.
     pub fn arguments(&self) -> &[Value] {
         &self.arguments
     }
 }
 
 impl Bus {
-    // waits for each matching signal, so call it from a service thread, not from view()
+    /// waits for each matching signal, so call it from a service thread, not from view()
     pub fn signals(&self, interface: &str, name: &str) -> Signals {
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)

@@ -36,6 +36,8 @@ impl<S> DerefMut for Write<S> {
 // a finished write is a change the windows that read the service have to show
 impl<S: 'static> Drop for Write<S> {
     fn drop(&mut self) {
+        super::release::<S>(super::Kind::Write);
+
         if self.quiet {
             return;
         }

@@ -14,7 +14,7 @@ mod weight;
 
 pub use cap::Cap;
 pub use color::Color;
-pub use geometry::{Area, Corners};
+pub use geometry::{Area, Corners, squircle};
 pub use gpu::Gpu;
 pub(crate) use gpu::Session as GpuSession;
 pub use gradient::Gradient;

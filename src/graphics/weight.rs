@@ -1,4 +1,6 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// how heavy the letters are, the names a font's own weights map onto.
+#[allow(missing_docs)] // the names are the usual font weight names
 pub enum Weight {
     Thin,
     ExtraLight,

@@ -3,6 +3,7 @@ use smithay_client_toolkit::session_lock::{
 };
 use wayland_client::{Connection, QueueHandle, protocol::wl_output::WlOutput};
 
+#[cfg(feature = "lock")]
 use crate::{Lock, Service};
 
 use super::{
@@ -44,6 +45,7 @@ impl WaylandState {
     }
 
     // runs on every wake, since that is when a Lock::start shows up
+    #[cfg(feature = "lock")]
     pub fn start_lock_if_asked(&mut self) {
         if !Lock::take_request() {
             return;
@@ -74,6 +76,7 @@ impl WaylandState {
     }
 
     // runs on every wake, since that is when a finished pam check shows up
+    #[cfg(feature = "lock")]
     pub fn end_lock_if_unlocked(&mut self) {
         let Some(session_lock) = &self.session_lock else {
             return;

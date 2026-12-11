@@ -6,7 +6,7 @@ use crate::changes;
 use crate::input::KeyHandler;
 use crate::{Key, Widget};
 
-// a regular desktop window with a title bar, like a settings app, next to the layer windows
+/// a regular desktop window with a title bar, like a settings app, next to the layer windows
 pub struct Window {
     pub(crate) title: String,
 
@@ -22,6 +22,7 @@ pub struct Window {
 }
 
 impl Window {
+    /// an empty window, titled "amane", 640 by 480 and resizable.
     pub fn new() -> Self {
         Self {
             title: String::from("amane"),
@@ -37,14 +38,14 @@ impl Window {
         }
     }
 
-    // read once, when the window opens
+    /// read once, when the window opens
     pub fn title(mut self, title: &str) -> Self {
         self.title = String::from(title);
 
         self
     }
 
-    // read once, when the window opens
+    /// read once, when the window opens
     pub fn size(mut self, width: f32, height: f32) -> Self {
         self.width = width;
         self.height = height;
@@ -52,18 +53,21 @@ impl Window {
         self
     }
 
+    /// whether the user can resize it; read once, when the window opens.
     pub fn resizable(mut self, resizable: bool) -> Self {
         self.resizable = resizable;
 
         self
     }
 
+    /// what it shows.
     pub fn child(mut self, child: impl Widget + 'static) -> Self {
         self.root = Some(Box::new(child));
 
         self
     }
 
+    /// runs on every key the window takes.
     pub fn on_key(mut self, handler: impl Fn(Key) + 'static) -> Self {
         self.on_key = Some(Rc::new(handler));
 
@@ -87,6 +91,7 @@ pub static REQUESTED: Mutex<Vec<NamedWindow>> = Mutex::new(Vec::new());
  * opens a normal window later on, like settings from a button or an ipc call;
  * the name tells windows apart, so asking for a name already open does nothing
  */
+/// opens a normal window later on, see the method's own docs above.
 pub fn open_window(name: &'static str, view: fn() -> Window) {
     REQUESTED
         .lock()
@@ -99,12 +104,33 @@ pub fn open_window(name: &'static str, view: fn() -> Window) {
 // windows asked to close from handlers, closed by the event loop when it wakes
 pub static CLOSING: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
-// closes the window open with this name, like a close button inside it; a closed one is left alone
+/// closes the window open with this name, like a close button inside it; a closed one is left alone
 pub fn close_window(name: &'static str) {
     CLOSING
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .push(name);
+
+    changes::mark_all();
+}
+
+// a popup to open, by name, and the view that fills it
+pub type PopupRequest = (&'static str, fn() -> Window);
+
+// popups asked for from handlers, opened by the event loop when it wakes
+pub static POPUPS: Mutex<Vec<PopupRequest>> = Mutex::new(Vec::new());
+
+/*
+ * opens a menu-like popup where the pointer is, in the window it is over, like
+ * a context menu. the compositor dismisses it when the user clicks outside it or
+ * presses escape, and close_window closes it early
+ */
+/// opens a menu-like popup where the pointer is, in the window it is over.
+pub fn open_popup(name: &'static str, view: fn() -> Window) {
+    POPUPS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push((name, view));
 
     changes::mark_all();
 }
@@ -119,6 +145,7 @@ thread_local! {
  * window another size than it asked for, like a tiling one does. 0 by 0
  * before the compositor has said
  */
+/// the size of the window whose view is running, 0 by 0 before the compositor said.
 pub fn window_size() -> (f32, f32) {
     SIZE.get()
 }

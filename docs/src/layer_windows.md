@@ -92,10 +92,11 @@ The default is `Overlay`. Set `Top` for a bar, or it covers fullscreen videos.
 | Zone | Effect |
 |---|---|
 | `Reserve` | Other windows are kept out of the strip this window covers. Use it for bars. |
+| `ReserveExact(pixels)` | Reserves an explicit thickness, independently of the layer window's size. Use it when the window includes transparent overflow. |
 | `Respect` | Reserves nothing, and moves out of the space other windows reserve. This is the default. |
 | `Ignore` | Reserves nothing, and covers the space other windows reserve too. Use it for full-screen overlays. |
 
-`Reserve` reserves the window's height, or its width for a window anchored to the left or right edge with a fixed width.
+`Reserve` reserves the window's height, or its width for a window anchored to the left or right edge with a fixed width. `ReserveExact` takes logical pixels and is useful for docks whose surfaces are larger than their visible panels so effects can draw outside them.
 
 ## Keyboard
 

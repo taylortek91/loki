@@ -13,6 +13,7 @@ pub use access_point::AccessPoint;
 pub use link::Link;
 
 #[derive(Default, PartialEq)]
+/// the network as NetworkManager sees it: the connection in use, the wifi, and what can be joined.
 pub struct Network {
     link: Link,
 
@@ -61,30 +62,37 @@ impl Service for Network {
 }
 
 impl Network {
+    /// whether a connection carries the default route right now.
     pub fn connected(&self) -> bool {
         self.link != Link::Offline
     }
 
+    /// the connection carrying the default route.
     pub fn link(&self) -> Link {
         self.link
     }
 
+    /// the name of the wifi joined, empty when none is.
     pub fn ssid(&self) -> &str {
         &self.ssid
     }
 
+    /// the wifi signal, from 0 to 100.
     pub fn strength(&self) -> u8 {
         self.strength
     }
 
+    /// whether the wifi radio is on.
     pub fn wifi_enabled(&self) -> bool {
         self.wifi_enabled
     }
 
+    /// whether a connection is being set up.
     pub fn connecting(&self) -> bool {
         self.connecting
     }
 
+    /// the wifi networks in range, strongest first.
     pub fn access_points(&self) -> &[AccessPoint] {
         &self.access_points
     }
@@ -95,7 +103,7 @@ impl Network {
  * next update shows what changed
  */
 impl Network {
-    // new networks show up in access_points a few seconds later
+    /// new networks show up in access_points a few seconds later
     pub fn scan() {
         worker::run(|| {
             let Some(device) = wifi::device() else {
@@ -106,6 +114,7 @@ impl Network {
         });
     }
 
+    /// joins this wifi, with a password for one that needs it.
     pub fn connect(ssid: &str, password: Option<&str>) {
         let ssid = String::from(ssid);
         let password = password.map(String::from);
@@ -113,6 +122,7 @@ impl Network {
         worker::run(move || join(&ssid, password.as_deref()));
     }
 
+    /// drops the connection in use.
     pub fn disconnect() {
         worker::run(|| {
             let Some(device) = wifi::device() else {
@@ -123,6 +133,7 @@ impl Network {
         });
     }
 
+    /// turns the wifi radio on or off.
     pub fn set_wifi(enabled: bool) {
         worker::run(move || manager::set_wifi(enabled));
     }

@@ -40,14 +40,32 @@ impl PointerHandler for WaylandState {
 impl WaylandState {
     // returns whether a handler ran
     fn handle_pointer(&mut self, event: &PointerEvent) -> bool {
+        let (x, y) = event.position;
+
+        // where a popup opened from a click in this window hangs from
+        match &event.kind {
+            PointerEventKind::Enter { serial, .. } => {
+                self.pointer_serial = *serial;
+                self.pointer_at = Some((event.surface.clone(), x as f32, y as f32));
+            }
+
+            PointerEventKind::Motion { .. } => {
+                self.pointer_at = Some((event.surface.clone(), x as f32, y as f32));
+            }
+
+            PointerEventKind::Leave { .. } => self.pointer_at = None,
+
+            PointerEventKind::Press { serial, .. } => self.pointer_serial = *serial,
+
+            _ => {}
+        }
+
         // every event names the surface it happened on
         let Some(window) = self.window(&event.surface) else {
             return false;
         };
 
         let pointer = &mut window.pointer;
-
-        let (x, y) = event.position;
 
         match &event.kind {
             PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => {

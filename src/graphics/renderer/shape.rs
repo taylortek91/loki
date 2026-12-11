@@ -46,6 +46,41 @@ impl Renderer {
         });
     }
 
+    // the border painted with a gradient, spread across the rectangle like a fill's
+    pub fn border_gradient(
+        &mut self,
+        area: Area,
+        radius: Corners,
+        thickness: f32,
+        gradient: &Gradient,
+    ) {
+        if thickness == 0.0 || gradient.is_empty() {
+            return;
+        }
+
+        if area.width <= 0.0 || area.height <= 0.0 {
+            return;
+        }
+
+        self.commands.push(Command::BorderGradient {
+            area,
+            radius,
+            thickness,
+            transform: self.transform,
+            gradient: gradient.clone(),
+        });
+    }
+
+    // the same gradient, over a path of the caller's traced in the area's coordinates
+    pub fn gradient_path(&mut self, path: &BezierPath, area: Area, gradient: &Gradient) {
+        self.commands.push(Command::Gradient {
+            path: path.clone(),
+            area,
+            transform: self.inside(area),
+            gradient: gradient.clone(),
+        });
+    }
+
     // the gradient spreads across the rectangle, not the whole window
     pub fn gradient(&mut self, area: Area, gradient: &Gradient, radius: Corners) {
         let Some(path) = area.trace(radius) else {
@@ -99,6 +134,25 @@ impl Renderer {
         });
     }
 
+    // a line along the path in the area's coordinates, painted with a gradient
+    pub fn stroke_path_gradient(
+        &mut self,
+        path: &BezierPath,
+        area: Area,
+        thickness: f32,
+        gradient: &Gradient,
+        cap: Cap,
+    ) {
+        self.commands.push(Command::StrokeGradient {
+            path: path.clone(),
+            area,
+            transform: self.inside(area),
+            thickness,
+            gradient: gradient.clone(),
+            cap,
+        });
+    }
+
     pub fn stroke_path(
         &mut self,
         path: &BezierPath,
@@ -117,7 +171,7 @@ impl Renderer {
     }
 
     // moves the path to where the area sits before scaling it like everything else
-    fn inside(&self, area: Area) -> Transform {
+    pub(crate) fn inside(&self, area: Area) -> Transform {
         let offset = Transform::from_row(1.0, 0.0, 0.0, 1.0, area.x, area.y);
 
         offset.post_concat(self.transform)

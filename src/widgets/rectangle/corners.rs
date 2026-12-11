@@ -24,7 +24,7 @@ pub struct EachCorner {
 }
 
 impl Rectangle {
-    // every corner alike; can't be mixed with the radius_ corner methods
+    /// every corner alike; can't be mixed with the radius_ corner methods
     pub fn radius(mut self, radius: impl Into<Radius>) -> Self {
         let mixed = matches!(self.rounding, Rounding::Each(_));
 
@@ -35,24 +35,28 @@ impl Rectangle {
         self
     }
 
+    /// rounds the top left corner, see the docs above on mixing.
     pub fn radius_top_left(mut self, radius: impl Into<Radius>) -> Self {
         self.each_corner().top_left = radius.into();
 
         self
     }
 
+    /// rounds the top right corner.
     pub fn radius_top_right(mut self, radius: impl Into<Radius>) -> Self {
         self.each_corner().top_right = radius.into();
 
         self
     }
 
+    /// rounds the bottom right corner.
     pub fn radius_bottom_right(mut self, radius: impl Into<Radius>) -> Self {
         self.each_corner().bottom_right = radius.into();
 
         self
     }
 
+    /// rounds the bottom left corner.
     pub fn radius_bottom_left(mut self, radius: impl Into<Radius>) -> Self {
         self.each_corner().bottom_left = radius.into();
 

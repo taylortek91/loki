@@ -185,6 +185,8 @@ fn to_interactivity(keyboard: Keyboard) -> KeyboardInteractivity {
 fn to_exclusive_zone(settings: &Settings, scale_factor: ScaleFactor) -> i32 {
     match settings.zone {
         Zone::Reserve => measure_thickness(settings, scale_factor),
+        Zone::ReserveExact(thickness) => i32::try_from(scale_factor.pixels(thickness.max(0.0)))
+            .expect("failed to convert reserved space"),
         Zone::Respect => 0,
         Zone::Ignore => -1,
     }
@@ -230,6 +232,9 @@ mod tests {
         assert_eq!(to_pixels(settings.height, factor), 42);
         assert_eq!(to_exclusive_zone(&settings, factor), 42);
 
+        settings.zone = Zone::ReserveExact(18.5);
+        assert_eq!(to_exclusive_zone(&settings, factor), 26);
+
         settings.zone = Zone::Respect;
         assert_eq!(to_exclusive_zone(&settings, factor), 0);
         settings.zone = Zone::Ignore;
@@ -247,5 +252,10 @@ mod tests {
         settings.vertical = Vertical::Top;
         settings.margin.bottom = 10;
         assert_eq!(to_exclusive_zone(&settings, ScaleFactor::new(1.0)), 40);
+
+        // An exact zone is independent of transparent surface overflow and
+        // inward-facing margins.
+        settings.zone = Zone::ReserveExact(18.0);
+        assert_eq!(to_exclusive_zone(&settings, ScaleFactor::new(1.0)), 18);
     }
 }

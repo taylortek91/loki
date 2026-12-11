@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::graphics::{Area, image};
 
+#[derive(Clone)]
+/// a picture from a file, as a fill.
 pub struct Image {
     pub(crate) path: PathBuf,
     pub(crate) fit: Fit,
@@ -26,6 +28,7 @@ pub enum Fit {
 }
 
 impl Image {
+    /// fills the area, cutting off what spills past its edges.
     pub fn cover(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
@@ -35,6 +38,7 @@ impl Image {
         }
     }
 
+    /// shows the whole picture, leaving part of the area uncovered.
     pub fn contain(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
@@ -44,6 +48,7 @@ impl Image {
         }
     }
 
+    /// fills the area exactly, bending the picture's shape to match.
     pub fn stretch(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
@@ -57,6 +62,7 @@ impl Image {
      * keeps a small copy big enough to cover width by height, for pictures
      * shown far smaller than their file, like a list of wallpapers
      */
+    /// keeps a small copy just big enough for this size, for pictures shown far smaller.
     pub fn thumbnail(mut self, width: u32, height: u32) -> Self {
         self.thumbnail = Some((width, height));
 
@@ -68,6 +74,7 @@ impl Image {
      * small thumbnail stretched far bigger, like a blurred backdrop, it
      * looks smooth instead of blocky and costs nothing per frame
      */
+    /// blurs the decoded copy once, radius in its own pixels; with a small thumbnail it costs nothing per frame.
     pub fn blurred(mut self, radius: u32) -> Self {
         self.blur = radius;
 
@@ -78,6 +85,7 @@ impl Image {
      * starts decoding the file if nothing asked for it yet, and says whether
      * it is ready to draw; a file that can't be read never becomes ready
      */
+    /// starts decoding if nothing did yet, and says whether it is ready to draw.
     pub fn loaded(path: impl AsRef<Path>) -> bool {
         let path = path.as_ref();
 

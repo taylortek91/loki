@@ -9,6 +9,7 @@ use crate::services::worker;
 use pulse::Device;
 
 #[derive(Default)]
+/// the sound in and out, and the programs playing.
 pub struct Audio {
     // 0 to 100, for the default output
     volume: u8,
@@ -80,45 +81,52 @@ impl Service for Audio {
 }
 
 impl Audio {
+    /// how loud the output is, from 0 to 100.
     pub fn volume(&self) -> u8 {
         self.volume
     }
 
+    /// whether the output is muted.
     pub fn muted(&self) -> bool {
         self.muted
     }
 
+    /// how loud the input is, from 0 to 100.
     pub fn microphone_volume(&self) -> u8 {
         self.microphone_volume
     }
 
+    /// whether the input is muted.
     pub fn microphone_muted(&self) -> bool {
         self.microphone_muted
     }
 
+    /// the programs making sound right now.
     pub fn apps(&self) -> &[AudioApp] {
         &self.apps
     }
 
-    // anything above 100 is treated as 100
+    /// anything above 100 is treated as 100
     pub fn set_volume(volume: u8) {
         worker::run(move || pulse::set_volume(Device::Output, volume.min(100)));
     }
 
+    /// mutes the output, or unmutes it.
     pub fn toggle_mute() {
         worker::run(|| toggle(Device::Output));
     }
 
-    // anything above 100 is treated as 100
+    /// anything above 100 is treated as 100
     pub fn set_microphone_volume(volume: u8) {
         worker::run(move || pulse::set_volume(Device::Input, volume.min(100)));
     }
 
+    /// mutes the input, or unmutes it.
     pub fn toggle_microphone_mute() {
         worker::run(|| toggle(Device::Input));
     }
 
-    // every stream the app plays gets the level; anything above 100 is treated as 100
+    /// every stream the app plays gets the level; anything above 100 is treated as 100
     pub fn set_app_volume(app: &AudioApp, volume: u8) {
         let app = app.clone();
 
@@ -129,7 +137,7 @@ impl Audio {
         });
     }
 
-    // mutes all of the app's streams, or unmutes them once they all are
+    /// mutes all of the app's streams, or unmutes them once they all are
     pub fn toggle_app_mute(app: &AudioApp) {
         let app = app.clone();
 

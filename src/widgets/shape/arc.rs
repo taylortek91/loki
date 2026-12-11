@@ -7,6 +7,7 @@ use super::{Shape, Style, round};
  * part of a circle's edge, angles are in degrees,
  * 0 is straight up and they grow clockwise
  */
+/// a piece of a circle's outline, filled or stroked.
 pub struct Arc {
     pub(crate) center: Option<(f32, f32)>,
     pub(crate) radius: Size,
@@ -16,7 +17,7 @@ pub struct Arc {
 }
 
 impl Arc {
-    // a full turn around the middle of the canvas, as big as fits
+    /// a full turn around the middle of the canvas, as big as fits
     pub fn new() -> Self {
         Self {
             center: None,
@@ -27,25 +28,28 @@ impl Arc {
         }
     }
 
+    /// where its circle is centered, in the canvas's coordinates.
     pub fn center(mut self, x: f32, y: f32) -> Self {
         self.center = Some((x, y));
 
         self
     }
 
+    /// the radius of its circle.
     pub fn radius(mut self, radius: impl Into<Size>) -> Self {
         self.radius = radius.into();
 
         self
     }
 
+    /// where it begins, in degrees, 0 is straight up and they grow clockwise.
     pub fn start(mut self, angle: f32) -> Self {
         self.start = angle;
 
         self
     }
 
-    // how far the arc goes from its start, a negative sweep goes counterclockwise
+    /// how far the arc goes from its start, a negative sweep goes counterclockwise
     pub fn sweep(mut self, angle: f32) -> Self {
         self.sweep = angle;
 

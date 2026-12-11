@@ -1,3 +1,4 @@
+mod blur;
 mod clipboard;
 mod compositor;
 mod dropped;
@@ -7,6 +8,7 @@ mod lock;
 mod normal;
 mod output;
 mod pointer;
+mod popup;
 mod redraw;
 mod scale;
 mod seat;
@@ -16,6 +18,7 @@ mod update;
 mod wake;
 mod windows;
 
+use smithay_client_toolkit::reexports::protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1;
 use smithay_client_toolkit::reexports::protocols::ext::data_control::v1::client::{
     ext_data_control_device_v1::ExtDataControlDeviceV1,
     ext_data_control_manager_v1::ExtDataControlManagerV1,
@@ -102,11 +105,20 @@ struct WaylandState {
     // types a clipboard entry into the focused app, none when the compositor lacks it
     input_method_manager: Option<ZwpInputMethodManagerV2>,
 
+    // blurs what is behind a surface, none when the compositor lacks it
+    background_effect: Option<ExtBackgroundEffectManagerV1>,
+
     // the paste being typed, which holds the seat's only input method until it's done
     clipboard_paste: Option<ClipboardPaste>,
 
     // what the pointer was last set to on one of the windows, none after it leaves
     cursor_shown: Option<Cursor>,
+
+    // the surface the pointer is over and where, for popups that open where it clicked
+    pointer_at: Option<(WlSurface, f32, f32)>,
+
+    // the serial of the last pointer event, which a popup grab needs
+    pointer_serial: u32,
 
     qh: QueueHandle<WaylandState>,
 
@@ -154,6 +166,8 @@ impl WaylandApp {
 
         let input_method_manager = globals.bind(&qh, 1..=1, ()).ok();
 
+        let background_effect = globals.bind(&qh, 1..=1, ()).ok();
+
         // windows per monitor are opened once the compositor describes each monitor
         let mut state = WaylandState {
             windows: Vec::new(),
@@ -183,6 +197,8 @@ impl WaylandApp {
 
             pointer_device: None,
             cursor_shown: None,
+            pointer_at: None,
+            pointer_serial: 0,
             keyboard_device: None,
 
             data_device_manager,
@@ -192,6 +208,9 @@ impl WaylandApp {
             clipboard_device: None,
 
             input_method_manager,
+
+            background_effect,
+
             clipboard_paste: None,
 
             qh,
@@ -217,6 +236,7 @@ impl WaylandApp {
         }
 
         // a Lock::start before run() has no event loop to wake yet
+        #[cfg(feature = "lock")]
         state.start_lock_if_asked();
 
         let event_loop = EventLoop::try_new().expect("failed to create event loop");

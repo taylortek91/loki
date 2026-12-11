@@ -39,6 +39,30 @@ impl Gpu {
         scene.pop_layer();
     }
 
+    // the commands are drawn into a group that vello only shows inside the path
+    pub(super) fn clip_path(
+        &mut self,
+        scene: &mut Scene,
+        path: &BezierPath,
+        transform: Transform,
+        commands: Vec<Command>,
+        canvas: &Texture,
+    ) {
+        scene.push_layer(
+            Fill::NonZero,
+            Mix::Normal,
+            1.0,
+            affine(transform),
+            &bezier(path),
+        );
+
+        for command in commands {
+            self.add(scene, command, canvas);
+        }
+
+        scene.pop_layer();
+    }
+
     // erases everything on the canvas that lies outside the path
     pub(super) fn trim(&mut self, canvas: &Texture, path: &BezierPath, transform: Transform) {
         let window = kurbo::Rect::new(

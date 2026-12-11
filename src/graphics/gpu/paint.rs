@@ -4,10 +4,17 @@ use vello::peniko::{Fill, ImageData, Mix};
 use vello::wgpu::Texture;
 
 use crate::graphics::renderer::Command;
-use crate::graphics::{Area, Corners, Transform};
+use crate::graphics::{Area, BezierPath, Corners, Transform};
 
 use super::Gpu;
 use super::convert::bezier;
+
+// what the commands of a canvas of their own are kept inside
+enum Clipped {
+    Nothing,
+    Rectangle(Area, Corners, Transform),
+    Path(BezierPath, Transform),
+}
 use super::quads::{Clip, Clips};
 
 /*
@@ -129,14 +136,20 @@ impl Gpu {
      */
     fn draw_on_own_canvas(&mut self, command: Command, canvas: &Texture, clips: Clips) {
         let (commands, opacity, clipped_to) = match command {
-            Command::Group { commands, opacity } => (commands, opacity, None),
+            Command::Group { commands, opacity } => (commands, opacity, Clipped::Nothing),
 
             Command::Clip {
                 area,
                 radius,
                 transform,
                 commands,
-            } => (commands, 1.0, Some((area, radius, transform))),
+            } => (commands, 1.0, Clipped::Rectangle(area, radius, transform)),
+
+            Command::ClipPath {
+                path,
+                transform,
+                commands,
+            } => (commands, 1.0, Clipped::Path(path, transform)),
 
             _ => unreachable!("only groups and clips are drawn on their own canvas"),
         };
@@ -145,10 +158,16 @@ impl Gpu {
 
         self.run_clipped(commands, &own, clips);
 
-        if let Some((area, radius, transform)) = clipped_to
-            && let Some(path) = area.trace(radius)
-        {
-            self.trim(&own, &path, transform);
+        match clipped_to {
+            Clipped::Rectangle(area, radius, transform) => {
+                if let Some(path) = area.trace(radius) {
+                    self.trim(&own, &path, transform);
+                }
+            }
+
+            Clipped::Path(path, transform) => self.trim(&own, &path, transform),
+
+            Clipped::Nothing => {}
         }
 
         self.lay(&own, canvas, opacity, false);
@@ -324,7 +343,13 @@ fn route(command: &Command) -> Route {
 
         Command::Group { .. } => Route::OwnCanvas,
 
-        Command::Clip { commands, .. } if needs_own_canvas(commands) => Route::OwnCanvas,
+        Command::Clip { commands, .. } | Command::ClipPath { commands, .. }
+            if needs_own_canvas(commands) =>
+        {
+            Route::OwnCanvas
+        }
+
+        Command::ClipPath { .. } => Route::Vello,
 
         Command::Clip {
             area,
@@ -360,9 +385,11 @@ fn route(command: &Command) -> Route {
             }
         }
 
-        Command::Fill { .. }
+        Command::BorderGradient { .. }
+        | Command::Fill { .. }
         | Command::Gradient { .. }
         | Command::Stroke { .. }
+        | Command::StrokeGradient { .. }
         | Command::Shadow { .. }
         | Command::InnerShadow { .. } => Route::Vello,
     }
@@ -372,9 +399,9 @@ fn route(command: &Command) -> Route {
 fn needs_own_canvas(commands: &[Command]) -> bool {
     commands.iter().any(|command| match command {
         Command::Blur { .. } | Command::Cut { .. } | Command::Shader { .. } => true,
-        Command::Group { commands, .. } | Command::Clip { commands, .. } => {
-            needs_own_canvas(commands)
-        }
+        Command::Group { commands, .. }
+        | Command::Clip { commands, .. }
+        | Command::ClipPath { commands, .. } => needs_own_canvas(commands),
         _ => false,
     })
 }

@@ -1,7 +1,7 @@
 use crate::graphics::{Area, Renderer};
 use crate::{Color, Shape, Size, Widget};
 
-// draws its shapes in its own coordinates, with 0,0 at its top left corner
+/// draws its shapes in its own coordinates, with 0,0 at its top left corner
 pub struct Canvas {
     pub(crate) width: Size,
     pub(crate) height: Size,
@@ -16,11 +16,12 @@ pub struct CanvasNeedsHeight {
 
 impl Canvas {
     #[allow(clippy::new_ret_no_self)]
+    /// an empty canvas, which needs a width and a height.
     pub fn new() -> CanvasNeedsWidth {
         CanvasNeedsWidth
     }
 
-    // later shapes draw over earlier ones
+    /// later shapes draw over earlier ones
     pub fn shapes(mut self, shapes: Vec<Box<dyn Shape>>) -> Self {
         self.shapes = shapes;
 

@@ -1,6 +1,8 @@
 use crate::Color;
 use crate::graphics::Area;
 
+#[derive(Clone, Copy)]
+/// a soft shadow, behind a shape or along its inside edge.
 pub struct Shadow {
     pub(crate) color: Color,
     pub(crate) opacity: f32,
@@ -23,26 +25,31 @@ pub enum Kind {
 }
 
 impl Shadow {
+    /// a shadow cast behind the shape, onto what is under it.
     pub fn drop(color: impl Into<Color>) -> Self {
         Self::new(color.into(), Kind::Drop)
     }
 
+    /// a shadow along the inside edge, as if the shape were pressed in.
     pub fn inner(color: impl Into<Color>) -> Self {
         Self::new(color.into(), Kind::Inner)
     }
 
+    /// thins it out, from 0 to 1.
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = opacity;
 
         self
     }
 
+    /// how far it fades, in logical pixels.
     pub fn blur(mut self, amount: f32) -> Self {
         self.blur = amount;
 
         self
     }
 
+    /// moves it from the shape, in logical pixels.
     pub fn offset(mut self, x: f32, y: f32) -> Self {
         self.x = x;
         self.y = y;

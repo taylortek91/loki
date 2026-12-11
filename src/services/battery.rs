@@ -7,6 +7,7 @@ use crate::Service;
 const POWER_SUPPLIES: &str = "/sys/class/power_supply";
 
 #[derive(Default)]
+/// the battery's charge and whether it is plugged in.
 pub struct Battery {
     // none on a desktop without a battery
     path: Option<PathBuf>,
@@ -57,18 +58,22 @@ impl Service for Battery {
 }
 
 impl Battery {
+    /// whether this machine has a battery at all.
     pub fn present(&self) -> bool {
         self.path.is_some()
     }
 
+    /// how full it is, from 0 to 100.
     pub fn percent(&self) -> u8 {
         self.percent
     }
 
+    /// whether it is being charged.
     pub fn charging(&self) -> bool {
         self.charging
     }
 
+    /// whether it is charged all the way.
     pub fn full(&self) -> bool {
         self.full
     }

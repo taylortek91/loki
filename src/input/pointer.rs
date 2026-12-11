@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use crate::{Button, Cursor, Scroll};
 
 use super::Target;
+use super::drag::Drag;
+use super::interaction;
 
 #[derive(Default)]
 pub struct Pointer {
@@ -16,6 +18,9 @@ pub struct Pointer {
     hovered: Vec<usize>,
     pressed: Option<usize>,
     dragged: Option<usize>,
+
+    // the target a drag is over, which takes it when the button is let go there
+    drop_target: Option<usize>,
 }
 
 impl Pointer {
@@ -50,16 +55,38 @@ impl Pointer {
             }
 
             // the widget that was hovered is not where it was: it is told the pointer left
-            if let Some(target) = old.get(*index) {
-                if let Some(hover) = &target.handlers.hover {
-                    hover(false);
+            if let Some(target) = old.get(*index)
+                && let Some(hover) = &target.handlers.hover
+            {
+                hover(false);
 
-                    changed = true;
-                }
+                changed = true;
             }
         }
 
         self.hovered = stayed;
+
+        /*
+         * the drop target is a position too: when the widget there moved,
+         * the drag left it, and the next motion finds the widget under the
+         * pointer again
+         */
+        if let Some(index) = self.drop_target {
+            let same = match (old.get(index), self.targets.get(index)) {
+                (Some(before), Some(after)) => before.area == after.area,
+                _ => false,
+            };
+
+            if !same {
+                if let Some(target) = old.get(index)
+                    && let Some(handler) = &target.handlers.drag_leave
+                {
+                    handler();
+                }
+
+                self.drop_target = None;
+            }
+        }
 
         // the pointer may be over a widget that is new
         let found = self.move_to(self.x, self.y);
@@ -99,8 +126,14 @@ impl Pointer {
     }
 
     pub fn leave(&mut self) -> bool {
-        // a button let go outside the window is not a click
-        self.pressed = None;
+        // a button let go outside the window is not a click, and the widget
+        // it was pressed on stops looking pressed
+        if let Some(index) = self.pressed.take()
+            && let Some((scope, id)) = self.interaction(index)
+            && interaction::set_pressed(scope, &id, false)
+        {
+            crate::changes::mark_all();
+        }
 
         // the release will not reach this window, so the drag ends here
         self.end_drag();
@@ -180,16 +213,46 @@ impl Pointer {
     // click
 
     pub fn press(&mut self) {
-        self.pressed = self.find_topmost(|target| target.handlers.click.is_some());
+        self.pressed = self.find_topmost(|target| {
+            target.handlers.click.is_some() || target.interaction_id.is_some()
+        });
+
+        if let Some(index) = self.pressed
+            && let Some((scope, id)) = self.interaction(index)
+            && interaction::set_pressed(scope, &id, true)
+        {
+            crate::changes::mark_all();
+        }
+    }
+
+    // the widget a target belongs to, as its window and name
+    fn interaction(&self, index: usize) -> Option<(crate::Scope, String)> {
+        let target = self.targets.get(index)?;
+
+        let id = target.interaction_id.clone()?;
+
+        Some((target.scope, id))
     }
 
     // a click only counts when the button is let go over the widget it was pressed on
     pub fn release(&mut self, button: Button) -> bool {
-        let Some(pressed) = self.pressed.take() else {
+        let pressed_index = self.pressed.take();
+
+        // the press is over, whichever widget held it stops looking pressed
+        if let Some(index) = pressed_index
+            && let Some((scope, id)) = self.interaction(index)
+            && interaction::set_pressed(scope, &id, false)
+        {
+            crate::changes::mark_all();
+        }
+
+        let Some(pressed) = pressed_index else {
             return false;
         };
 
-        let released = self.find_topmost(|target| target.handlers.click.is_some());
+        let released = self.find_topmost(|target| {
+            target.handlers.click.is_some() || target.interaction_id.is_some()
+        });
 
         if released != Some(pressed) {
             return false;
@@ -207,59 +270,153 @@ impl Pointer {
     // drag
 
     pub fn start_drag(&mut self) -> bool {
-        self.dragged = self.find_topmost(|target| target.handlers.drag.is_some());
+        self.dragged = self.find_topmost(|target| {
+            target.handlers.drag.is_some()
+                || target.handlers.drag_start.is_some()
+                || target.handlers.drag_end.is_some()
+        });
 
-        self.drag()
+        if self.dragged.is_none() {
+            return false;
+        }
+
+        Drag::begin();
+
+        let Some(target) = self.targets.get(self.dragged.unwrap()) else {
+            return false;
+        };
+
+        let point = target.point(self.x, self.y);
+
+        if let Some(start) = &target.handlers.drag_start {
+            start(point);
+        }
+
+        self.drag();
+
+        true
     }
 
+    // the button was let go: the drop target under the pointer takes the drag
     pub fn stop_drag(&mut self) {
+        self.complete_drop();
+
         self.end_drag();
     }
 
     /*
      * the drag is over: the button was let go, or the pointer left the window.
      * the widget that was dragged is told, so it can put things back where
-     * they were, or keep what it picked up
+     * they were, or keep what it picked up: Drag::dropped says which
      */
     fn end_drag(&mut self) {
         let Some(index) = self.dragged.take() else {
             return;
         };
 
-        // a redraw since the press may have removed that target
-        let Some(target) = self.targets.get(index) else {
-            return;
-        };
+        self.set_drop_target(None);
 
-        let Some(handler) = &target.handlers.drag_end else {
-            return;
-        };
+        if let Some(target) = self.targets.get(index)
+            && let Some(handler) = &target.handlers.drag_end
+        {
+            handler(target.point(self.x, self.y));
+        }
 
-        let point = target.point(self.x, self.y);
-
-        handler(point);
+        Drag::end();
     }
 
     // keeps reporting to the target pressed on, even after the pointer leaves it
-    pub fn drag(&self) -> bool {
+    pub fn drag(&mut self) -> bool {
         let Some(index) = self.dragged else {
             return false;
         };
 
+        let position = crate::Point {
+            x: self.x,
+            y: self.y,
+        };
+
+        Drag::moved(position);
+
+        // called off by escape, nothing takes it and no ghost is drawn
+        if Drag::cancelled() {
+            return false;
+        }
+
+        self.set_drop_target(self.find_topmost(|target| {
+            target.handlers.drag_enter.is_some()
+                || target.handlers.drag_over.is_some()
+                || target.handlers.drag_drop.is_some()
+        }));
+
+        // being over something that takes the drag already counts as handled
+        let mut handled = self.drop_target.is_some();
+
+        if let Some(over) = self.drop_target
+            && let Some(target) = self.targets.get(over)
+            && let Some(handler) = &target.handlers.drag_over
+        {
+            handler(target.point(self.x, self.y));
+
+            handled = true;
+        }
+
         // a redraw since the press may have removed this target
+        if let Some(target) = self.targets.get(index)
+            && let Some(handler) = &target.handlers.drag
+        {
+            handler(target.point(self.x, self.y));
+
+            handled = true;
+        }
+
+        handled
+    }
+
+    // tells the target left that the drag is gone, and the new one that it came
+    fn set_drop_target(&mut self, next: Option<usize>) {
+        if next == self.drop_target {
+            return;
+        }
+
+        if let Some(old) = self.drop_target
+            && let Some(target) = self.targets.get(old)
+            && let Some(handler) = &target.handlers.drag_leave
+        {
+            handler();
+        }
+
+        if let Some(new) = next
+            && let Some(target) = self.targets.get(new)
+            && let Some(handler) = &target.handlers.drag_enter
+        {
+            handler(target.point(self.x, self.y));
+        }
+
+        self.drop_target = next;
+    }
+
+    // the drop target under the pointer takes the drag, unless it was called off
+    fn complete_drop(&mut self) {
+        if Drag::cancelled() {
+            return;
+        }
+
+        let Some(index) = self.drop_target else {
+            return;
+        };
+
         let Some(target) = self.targets.get(index) else {
-            return false;
+            return;
         };
 
-        let Some(drag) = &target.handlers.drag else {
-            return false;
+        let Some(handler) = &target.handlers.drag_drop else {
+            return;
         };
 
-        let point = target.point(self.x, self.y);
+        handler(target.point(self.x, self.y));
 
-        drag(point);
-
-        true
+        Drag::accept();
     }
 
     // scroll
@@ -304,7 +461,7 @@ mod tests {
     use super::Pointer;
     use crate::frame::build;
     use crate::scale::ScaleFactor;
-    use crate::{Rectangle, Row, children};
+    use crate::{Drag, Rectangle, Row, children};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -342,22 +499,16 @@ mod tests {
         let other = Rc::new(Cell::new(false));
 
         let root = Row::new(children![
-            Rectangle::new()
-                .width(20.0)
-                .height(20.0)
-                .on_hover({
-                    let other = other.clone();
+            Rectangle::new().width(20.0).height(20.0).on_hover({
+                let other = other.clone();
 
-                    move |inside| other.set(inside)
-                }),
-            Rectangle::new()
-                .width(40.0)
-                .height(20.0)
-                .on_hover({
-                    let second = second.clone();
+                move |inside| other.set(inside)
+            }),
+            Rectangle::new().width(40.0).height(20.0).on_hover({
+                let second = second.clone();
 
-                    move |inside| second.set(inside)
-                }),
+                move |inside| second.set(inside)
+            }),
         ]);
 
         let frame = build(&root, 200, 100, 1.0, ScaleFactor::default());
@@ -370,5 +521,122 @@ mod tests {
         pointer.move_to(40.0, 10.0);
 
         assert!(second.get());
+    }
+
+    // a draggable box and a box that takes what is dropped on it, logging what happens
+    fn board(log: Rc<std::cell::RefCell<Vec<String>>>) -> crate::Row {
+        let source = {
+            let started = log.clone();
+            let ended = log.clone();
+
+            Rectangle::new()
+                .width(40.0)
+                .height(20.0)
+                .on_drag_start(move |_| {
+                    Drag::set(String::from("payload"));
+                    started.borrow_mut().push(String::from("start"));
+                })
+                .on_drag_end(move |_| {
+                    ended
+                        .borrow_mut()
+                        .push(format!("end dropped={}", Drag::dropped()));
+                })
+        };
+
+        let target = {
+            let log = log.clone();
+
+            Rectangle::new()
+                .width(40.0)
+                .height(20.0)
+                .on_drag_enter({
+                    let log = log.clone();
+
+                    move |_| log.borrow_mut().push(String::from("enter"))
+                })
+                .on_drag_leave({
+                    let log = log.clone();
+
+                    move || log.borrow_mut().push(String::from("leave"))
+                })
+                .on_drag_drop(move |_| {
+                    let carried = Drag::get::<String>()
+                        .map(|carried| (*carried).clone())
+                        .unwrap_or_default();
+
+                    log.borrow_mut().push(format!("drop {carried}"));
+                })
+        };
+
+        crate::Row::new(crate::children![source, target])
+    }
+
+    fn dragged_pointer(log: Rc<std::cell::RefCell<Vec<String>>>) -> Pointer {
+        let frame = build(&board(log), 200, 50, 1.0, ScaleFactor::default());
+
+        let mut pointer = Pointer::default();
+        pointer.set_targets(frame.targets);
+
+        pointer.move_to(10.0, 10.0);
+        pointer.press();
+
+        assert!(pointer.start_drag());
+
+        // over the box that takes drops
+        pointer.move_to(60.0, 10.0);
+
+        assert!(pointer.drag());
+
+        pointer
+    }
+
+    #[test]
+    fn a_drag_carries_its_payload_to_the_widget_it_is_dropped_on() {
+        let log = Rc::new(std::cell::RefCell::new(Vec::new()));
+
+        let mut pointer = dragged_pointer(log.clone());
+
+        pointer.stop_drag();
+
+        assert_eq!(
+            *log.borrow(),
+            [
+                "start",
+                "enter",
+                "drop payload",
+                "leave",
+                "end dropped=true"
+            ],
+        );
+    }
+
+    #[test]
+    fn a_drag_called_off_is_not_dropped() {
+        let log = Rc::new(std::cell::RefCell::new(Vec::new()));
+
+        let mut pointer = dragged_pointer(log.clone());
+
+        Drag::cancel();
+
+        pointer.stop_drag();
+
+        assert_eq!(
+            *log.borrow(),
+            ["start", "enter", "leave", "end dropped=false"]
+        );
+    }
+
+    #[test]
+    fn a_drag_that_leaves_the_window_is_not_dropped() {
+        let log = Rc::new(std::cell::RefCell::new(Vec::new()));
+
+        let mut pointer = dragged_pointer(log.clone());
+
+        pointer.leave();
+
+        assert_eq!(
+            *log.borrow(),
+            ["start", "enter", "leave", "end dropped=false"]
+        );
     }
 }

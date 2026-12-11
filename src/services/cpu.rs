@@ -6,6 +6,7 @@ use crate::Service;
 const STAT: &str = "/proc/stat";
 
 #[derive(Default)]
+/// how busy the processor is.
 pub struct Cpu {
     // 0 to 100, across all cores
     percent: u8,
@@ -50,6 +51,7 @@ impl Service for Cpu {
 }
 
 impl Cpu {
+    /// the load, from 0 to 100.
     pub fn percent(&self) -> u8 {
         self.percent
     }

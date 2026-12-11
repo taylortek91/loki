@@ -12,7 +12,7 @@ use crate::{changes, frame};
 use super::{
     WaylandState,
     layer::{self, Settings},
-    surface::{Content, OpenWindow, Role, View},
+    surface::{Content, Mapping, OpenWindow, Role, View},
 };
 
 impl WaylandState {
@@ -64,12 +64,29 @@ impl WaylandState {
 
         let fractional = self.make_fractional(role.wl_surface());
 
+        // a window the first view hides is not mapped until it shows
+        let mapping = match &role {
+            Role::Layer { settings, .. } if !settings.visible => Mapping::Hidden,
+            _ => Mapping::Waiting,
+        };
+
+        let background_effect = self
+            .background_effect
+            .as_ref()
+            .map(|manager| manager.get_background_effect(role.wl_surface(), &self.qh, ()));
+
         let window = OpenWindow {
             view,
 
             output,
 
             input_region: None,
+
+            retries: 0,
+            mapping,
+
+            blur: None,
+            background_effect,
 
             width: 0,
             height: 0,
@@ -138,6 +155,16 @@ impl WaylandState {
     }
 
     pub fn close(&mut self, surface: &WlSurface) {
+        for window in &mut self.windows {
+            if window.role.wl_surface() != surface {
+                continue;
+            }
+
+            if let Some(effect) = window.background_effect.take() {
+                effect.destroy();
+            }
+        }
+
         self.windows
             .retain(|window| window.role.wl_surface() != surface);
 

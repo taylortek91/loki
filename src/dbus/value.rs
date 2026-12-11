@@ -1,58 +1,68 @@
 use std::collections::BTreeMap;
 
+/// anything a d-bus call gave back, read without caring about the exact wire kind.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum Value {
-    // what a failed call or a missing key gives back
+    /// what a failed call or a missing key gives back
     #[default]
     Nothing,
 
+    /// true or false.
     Bool(bool),
 
-    // every d-bus number kind, so callers never pick between i32, u32 and the rest
+    /// every d-bus number kind, so callers never pick between i32, u32 and the rest
     Number(f64),
 
-    // strings, and object paths like /org/freedesktop/UPower
+    /// strings, and object paths like /org/freedesktop/UPower
     Text(String),
 
-    // arrays, and the fields of a struct
+    /// arrays, and the fields of a struct
     List(Vec<Value>),
 
+    /// named values, like the properties of an object.
     Map(BTreeMap<String, Value>),
 }
 
 static NOTHING: Value = Value::Nothing;
 
-// d-bus checks each argument's exact kind, so these keep it, unlike Value
+/// what is sent to d-bus: unlike [`Value`] each keeps its exact wire kind,
+/// since d-bus checks every argument against the method's signature.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Argument {
+    /// true or false, the wire kind `b`.
     Bool(bool),
 
+    /// a 32 bit signed number, the wire kind `i`.
     Int(i32),
 
+    /// a 32 bit unsigned number, the wire kind `u`.
     Unsigned(u32),
 
+    /// a 64 bit signed number, the wire kind `x`.
     Long(i64),
 
+    /// a 64 bit floating point number, the wire kind `d`.
     Float(f64),
 
+    /// a string, the wire kind `s`.
     Text(String),
 
-    // an object path like /org/freedesktop/NetworkManager, which d-bus treats apart from text
+    /// an object path like /org/freedesktop/NetworkManager, which d-bus treats apart from text
     Path(String),
 
-    // a list of strings, like the capabilities a notification server answers with
+    /// a list of strings, like the capabilities a notification server answers with
     TextList(Vec<String>),
 
-    // raw bytes, like a wifi network's name
+    /// raw bytes, like a wifi network's name
     Bytes(Vec<u8>),
 
-    // named values of any kind, like the options of a wifi scan
+    /// named values of any kind, like the options of a wifi scan
     Map(BTreeMap<String, Argument>),
 
-    // named groups of named values, like a networkmanager connection's settings
+    /// named groups of named values, like a networkmanager connection's settings
     Groups(BTreeMap<String, BTreeMap<String, Argument>>),
 
-    // a value that carries its own kind, like the new value of a property
+    /// a value that carries its own kind, like the new value of a property
     Variant(Box<Argument>),
 }
 
@@ -61,6 +71,7 @@ pub enum Argument {
  * so a service that is not running just shows nothing
  */
 impl Value {
+    /// the value as true or false, false for any other kind.
     pub fn bool(&self) -> bool {
         let Value::Bool(value) = self else {
             return false;
@@ -69,6 +80,7 @@ impl Value {
         *value
     }
 
+    /// the value as a number, 0 for any other kind.
     pub fn number(&self) -> f64 {
         let Value::Number(number) = self else {
             return 0.0;
@@ -77,6 +89,7 @@ impl Value {
         *number
     }
 
+    /// the value as text, empty for any other kind.
     pub fn text(&self) -> &str {
         let Value::Text(text) = self else {
             return "";
@@ -85,6 +98,7 @@ impl Value {
         text
     }
 
+    /// the value as a list, empty for any other kind.
     pub fn list(&self) -> &[Value] {
         let Value::List(list) = self else {
             return &[];
@@ -93,6 +107,7 @@ impl Value {
         list
     }
 
+    /// the value kept under this key in a map, [`Value::Nothing`] when there is none.
     pub fn get(&self, key: &str) -> &Value {
         let Value::Map(map) = self else {
             return &NOTHING;

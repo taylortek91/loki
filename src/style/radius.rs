@@ -1,8 +1,11 @@
 use crate::Full;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// how far a corner curves.
 pub enum Radius {
+    /// as far as it goes: half the shorter side, a circle or a pill.
     Full,
+    /// this many logical pixels.
     Fixed(f32),
 }
 

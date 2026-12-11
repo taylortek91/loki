@@ -11,7 +11,7 @@ static REQUESTED: AtomicBool = AtomicBool::new(false);
 // the pam service file in /etc/pam.d that checks the password
 const PAM_SERVICE: &str = "login";
 
-// what the lock screen shows while App::lock holds the session
+/// what the lock screen shows while App::lock holds the session
 #[derive(Default)]
 pub struct Lock {
     checking: bool,
@@ -34,11 +34,12 @@ impl Service for Lock {
 }
 
 impl Lock {
-    // an authentication attempt is in progress
+    /// an authentication attempt is in progress
     pub fn checking(&self) -> bool {
         self.checking
     }
 
+    /// whether the last password was wrong.
     pub fn failed(&self) -> bool {
         self.failed
     }
@@ -51,6 +52,7 @@ impl Lock {
      * locks the session with the view given to App::lock, from a button,
      * an ipc call or a thread; does nothing while already locked
      */
+    /// asks the session to lock, showing the lock screen set with `App::lock`.
     pub fn start() {
         REQUESTED.store(true, Ordering::Relaxed);
 
@@ -81,6 +83,7 @@ impl Lock {
      * pam can take seconds to answer, so it runs on its own thread
      * and the screen unlocks only if it accepts the password
      */
+    /// checks the password, and unlocks the session when pam accepts it.
     pub fn unlock(password: &str) {
         let _ = Self::begin(PamConfig::new(PAM_SERVICE), Some(String::from(password)));
     }

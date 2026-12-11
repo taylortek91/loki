@@ -105,6 +105,83 @@ impl Area {
     }
 }
 
+/*
+ * the outline of a rectangle with continuous corners, in its own coordinates
+ * from 0,0: instead of a quarter circle each corner follows a superellipse,
+ * which bends into the straight edges without the sudden change of curvature
+ * that makes round corners look cut off. smoothing 0 is the plain rounded
+ * rectangle, 1 bends almost to a square, 0.5 is the shape phones use.
+ */
+pub fn squircle(width: f32, height: f32, radius: Corners, smoothing: f32) -> Option<BezierPath> {
+    let smoothing = smoothing.clamp(0.0, 1.0);
+
+    let shortest_half = f32::min(width, height) / 2.0;
+
+    let radius = radius.map(|corner| f32::min(corner, shortest_half));
+
+    let Corners {
+        top_left,
+        top_right,
+        bottom_right,
+        bottom_left,
+    } = radius;
+
+    // how square the corners bulge: 2 is an ellipse, bigger is flatter
+    let exponent = 2.0 + smoothing * 6.0;
+
+    // a corner is sampled from one edge to the next, `from` being the angle it starts at
+    const STEPS: usize = 24;
+
+    let corner = |path: &mut PathBuilder, x: f32, y: f32, radius: f32, from: f32| {
+        for step in 1..=STEPS {
+            let angle = from + step as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
+
+            let (sin, cos) = angle.sin_cos();
+
+            let point_x = x + radius * cos.signum() * cos.abs().powf(2.0 / exponent);
+            let point_y = y + radius * sin.signum() * sin.abs().powf(2.0 / exponent);
+
+            path.line_to(point_x, point_y);
+        }
+    };
+
+    use std::f32::consts::PI;
+
+    let mut path = PathBuilder::new();
+
+    // the same way around as trace: along the top, then the corners clockwise
+    path.move_to(top_left, 0.0);
+    path.line_to(width - top_right, 0.0);
+    corner(
+        &mut path,
+        width - top_right,
+        top_right,
+        top_right,
+        -PI / 2.0,
+    );
+    path.line_to(width, height - bottom_right);
+    corner(
+        &mut path,
+        width - bottom_right,
+        height - bottom_right,
+        bottom_right,
+        0.0,
+    );
+    path.line_to(bottom_left, height);
+    corner(
+        &mut path,
+        bottom_left,
+        height - bottom_left,
+        bottom_left,
+        PI / 2.0,
+    );
+    path.line_to(0.0, top_left);
+    corner(&mut path, top_left, top_left, top_left, PI);
+    path.close();
+
+    path.finish()
+}
+
 // how far each corner of a rectangle curves
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Corners {
@@ -147,5 +224,71 @@ impl From<f32> for Corners {
             bottom_right: radius,
             bottom_left: radius,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::graphics::path::Segment;
+
+    // the points a path visits, curves counted by their end point
+    fn points(path: &BezierPath) -> Vec<(f32, f32)> {
+        path.segments
+            .iter()
+            .filter_map(|segment| match segment {
+                Segment::MoveTo(x, y)
+                | Segment::LineTo(x, y)
+                | Segment::QuadTo(_, _, x, y)
+                | Segment::CubicTo(_, _, _, _, x, y) => Some((*x, *y)),
+                Segment::Close => None,
+            })
+            .collect()
+    }
+
+    // how far the outline goes from the center of the top left corner,
+    // only counting the points that belong to that corner
+    fn corner_reach(path: &BezierPath, center_x: f32, center_y: f32) -> f32 {
+        points(path)
+            .into_iter()
+            .filter(|(x, y)| *x <= center_x + 0.01 && *y <= center_y + 0.01)
+            .map(|(x, y)| (x - center_x).hypot(y - center_y))
+            .fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn a_squircle_bulges_past_a_circle_into_its_corner() {
+        let area = Area::new(0.0, 0.0, 100.0, 100.0);
+        let radius = Corners::from(20.0);
+
+        let round = area.trace(radius).unwrap();
+        let squircle = squircle(100.0, 100.0, radius, 0.5).unwrap();
+
+        // the corner center is 20 in from both edges
+        let round_reach = corner_reach(&round, 20.0, 20.0);
+        let squircle_reach = corner_reach(&squircle, 20.0, 20.0);
+
+        // a circle stays at its radius, the squircle reaches beyond it toward the corner
+        assert!((round_reach - 20.0).abs() < 0.5);
+        assert!(squircle_reach > round_reach + 1.0);
+    }
+
+    #[test]
+    fn square_corners_stay_square() {
+        let path = squircle(100.0, 50.0, Corners::from(0.0), 0.5).unwrap();
+
+        let points = points(&path);
+
+        let left = points
+            .iter()
+            .fold(f32::INFINITY, |min, (x, _)| f32::min(min, *x));
+        let top = points
+            .iter()
+            .fold(f32::INFINITY, |min, (_, y)| f32::min(min, *y));
+        let right = points.iter().fold(0.0, |max, (x, _)| f32::max(max, *x));
+        let bottom = points.iter().fold(0.0, |max, (_, y)| f32::max(max, *y));
+
+        assert_eq!((left, top), (0.0, 0.0));
+        assert_eq!((right, bottom), (100.0, 50.0));
     }
 }

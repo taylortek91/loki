@@ -1,19 +1,17 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
+use crate::state::State as Store;
 
 use super::field::Field;
 
-thread_local! {
-    // what each text input holds, kept apart from the widgets that are rebuilt each redraw
-    static FIELDS: RefCell<HashMap<String, Field>> = RefCell::new(HashMap::new());
-}
-
+/*
+ * what each text input holds, in the widget state store. it lives in the
+ * shell's own scope rather than a window's: the text is set by name before
+ * any window is drawn (TextInput::set_text), and the same name keeps its
+ * text wherever it is shown.
+ */
 pub fn get(id: &str) -> Field {
-    FIELDS.with_borrow(|fields| fields.get(id).cloned().unwrap_or_default())
+    Store::find_in(0, id, |field: &Field| field.clone()).unwrap_or_default()
 }
 
 pub fn set(id: &str, field: Field) {
-    FIELDS.with_borrow_mut(|fields| {
-        fields.insert(String::from(id), field);
-    });
+    Store::with_in(0, id, Field::default, |kept| *kept = field);
 }

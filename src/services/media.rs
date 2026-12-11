@@ -10,6 +10,7 @@ use crate::services::worker;
 pub use player::MediaPlayer;
 
 #[derive(Default)]
+/// what the players are playing, following whichever is active.
 pub struct Media {
     players: Vec<MediaPlayer>,
 
@@ -81,50 +82,57 @@ fn refresh() {
 }
 
 impl Media {
-    // every open player, in the same order on every poll
+    /// every open player, in the same order on every poll
     pub fn players(&self) -> &[MediaPlayer] {
         &self.players
     }
 
-    // the one playing, or the one shown last, or the first; none when no player is open
+    /// the one playing, or the one shown last, or the first; none when no player is open
     pub fn active(&self) -> Option<&MediaPlayer> {
         self.players.get(self.active?)
     }
 
-    // empty when no player is open
+    /// empty when no player is open
     pub fn title(&self) -> &str {
         self.active().map_or("", MediaPlayer::title)
     }
 
+    /// who made what plays, empty when the player does not say.
     pub fn artist(&self) -> &str {
         self.active().map_or("", MediaPlayer::artist)
     }
 
-    // usually a file:// or https:// link to the cover
+    /// usually a file:// or https:// link to the cover
     pub fn art_url(&self) -> &str {
         self.active().map_or("", MediaPlayer::art_url)
     }
 
+    /// whether it is playing rather than paused.
     pub fn playing(&self) -> bool {
         self.active().is_some_and(MediaPlayer::playing)
     }
 
+    /// how far into the track it is, as of the last update.
     pub fn position(&self) -> Duration {
         self.active().map_or(Duration::ZERO, MediaPlayer::position)
     }
 
+    /// how long the track is, zero when unknown.
     pub fn length(&self) -> Duration {
         self.active().map_or(Duration::ZERO, MediaPlayer::length)
     }
 
+    /// plays it, or pauses it when it is playing.
     pub fn play_pause() {
         send_to_active("PlayPause");
     }
 
+    /// skips to the next track.
     pub fn next() {
         send_to_active("Next");
     }
 
+    /// goes back to the previous track.
     pub fn previous() {
         send_to_active("Previous");
     }

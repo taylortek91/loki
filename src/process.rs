@@ -45,7 +45,7 @@ fn shell(command: &str) -> Command {
     shell
 }
 
-// starts a program and moves on without waiting for it
+/// starts a program and moves on without waiting for it
 pub fn spawn(command: &str) {
     let mut child = shell(command).spawn().expect("failed to start command");
 
@@ -53,7 +53,7 @@ pub fn spawn(command: &str) {
     thread::spawn(move || child.wait());
 }
 
-// waits for the command to finish, so call it from a service thread, not from view()
+/// waits for the command to finish, so call it from a service thread, not from view()
 pub fn output(command: &str) -> String {
     let output = shell(command).output().expect("failed to run command");
 
@@ -65,7 +65,7 @@ pub fn output(command: &str) -> String {
     String::from(trimmed)
 }
 
-// streams each line a long-running command prints, until it exits
+/// streams each line a long-running command prints, until it exits
 pub fn lines(command: &str) -> Lines {
     let mut child = shell(command)
         .stdout(Stdio::piped())

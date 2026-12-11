@@ -24,6 +24,14 @@ impl Gpu {
                 color,
             } => shape::border(scene, area, radius, thickness, transform, color),
 
+            Command::BorderGradient {
+                area,
+                radius,
+                thickness,
+                transform,
+                gradient,
+            } => shape::border_gradient(scene, area, radius, thickness, transform, &gradient),
+
             Command::Glyph {
                 font,
                 id,
@@ -53,6 +61,15 @@ impl Gpu {
                 color,
                 cap,
             } => shape::stroke(scene, &path, transform, thickness, color, cap),
+
+            Command::StrokeGradient {
+                path,
+                area,
+                transform,
+                thickness,
+                gradient,
+                cap,
+            } => shape::stroke_gradient(scene, &path, area, transform, thickness, &gradient, cap),
 
             Command::Image {
                 image,
@@ -87,6 +104,12 @@ impl Gpu {
                 transform,
                 commands,
             } => self.clip(scene, area, radius, transform, commands, canvas),
+
+            Command::ClipPath {
+                path,
+                transform,
+                commands,
+            } => self.clip_path(scene, &path, transform, commands, canvas),
 
             // blurs, cuts and shaders split the drawing, so run handles them before they get here
             Command::Blur { .. } | Command::Cut { .. } | Command::Shader { .. } => {}

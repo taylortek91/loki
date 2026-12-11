@@ -8,6 +8,19 @@ license = "MIT"
 name = "amane"
 path = "src/lib.rs"
 
+[features]
+# everything a full shell wants, none of it required
+default = ["audio", "dbus", "lock"]
+
+# sound through pipewire or pulseaudio
+audio = ["dep:libpulse-binding"]
+
+# d-bus, for notifications, network, bluetooth, media, brightness and the Bus api
+dbus = ["dep:zbus"]
+
+# the session lock service, which checks passwords with pam
+lock = []
+
 [dependencies]
 smithay-client-toolkit = { version = "0.21.1", default-features = false, features = ["calloop", "xkbcommon"] }
 vello = "0.11"
@@ -22,8 +35,8 @@ zune-jpeg = "0.5.15"
 png = "0.18.1"
 inotify = { version = "0.11.5", default-features = false }
 serde_json = "1.0.151"
-zbus = "5.19.0"
-libpulse-binding = "2.30"
+zbus = { version = "5.19.0", optional = true }
+libpulse-binding = { version = "2.30", optional = true }
 # turns svg icons into pixels once, so they draw like any other image
 resvg = { version = "0.48.1", default-features = false }
 
@@ -33,6 +46,55 @@ chrono = "0.4"
 [lints.clippy]
 # keep the zero-denominator guard explicit
 manual_checked_ops = "allow"
+
+# examples that only build with the service they show
+[[example]]
+name = "audio"
+required-features = ["audio"]
+
+[[example]]
+name = "microphone"
+required-features = ["audio"]
+
+[[example]]
+name = "mixer"
+required-features = ["audio"]
+
+[[example]]
+name = "dbus"
+required-features = ["dbus"]
+
+[[example]]
+name = "notifications"
+required-features = ["dbus"]
+
+[[example]]
+name = "bluetooth"
+required-features = ["dbus"]
+
+[[example]]
+name = "brightness"
+required-features = ["dbus"]
+
+[[example]]
+name = "media"
+required-features = ["dbus"]
+
+[[example]]
+name = "network"
+required-features = ["dbus"]
+
+[[example]]
+name = "players"
+required-features = ["dbus"]
+
+[[example]]
+name = "lock"
+required-features = ["lock"]
+
+[[example]]
+name = "pam"
+required-features = ["lock"]
 
 [workspace]
 members = ["cli", "cli/template/example"]

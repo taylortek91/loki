@@ -9,6 +9,7 @@ use super::layout::measure;
  * children drawn over each other, the last one on top, all from the
  * stack's top-left corner; move one with Rectangle's translate
  */
+/// children drawn over each other, the last one on top.
 pub struct Stack {
     children: Vec<Box<dyn Widget>>,
 
@@ -18,6 +19,7 @@ pub struct Stack {
 }
 
 impl Stack {
+    /// a stack of these children, in drawing order, see [`children!`](crate::children).
     pub fn new(children: Vec<Box<dyn Widget>>) -> Self {
         Self {
             children,
@@ -26,12 +28,21 @@ impl Stack {
         }
     }
 
+    /// one more child on top, like the next entry of the vector
+    pub fn child(mut self, child: impl Widget + 'static) -> Self {
+        self.children.push(Box::new(child));
+
+        self
+    }
+
+    /// how wide it is, as wide as its widest child by default.
     pub fn width(mut self, width: impl Into<Size>) -> Self {
         self.width = Some(width.into());
 
         self
     }
 
+    /// how tall it is, as tall as its tallest child by default.
     pub fn height(mut self, height: impl Into<Size>) -> Self {
         self.height = Some(height.into());
 

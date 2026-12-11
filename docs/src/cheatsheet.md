@@ -37,7 +37,7 @@ use amane::*;
 | `.anchor_horizontal(Horizontal::Left)` | `Left`, `Middle` (default), `Right` |
 | `.margin(Margin { top, right, bottom, left })` | gap from anchored edges, in pixels (`i32`) |
 | `.layer(Layer::Top)` | `Background`, `Bottom`, `Top`, `Overlay` (default) |
-| `.space(Zone::Reserve)` | `Reserve`, `Respect` (default), `Ignore` |
+| `.space(Zone::Reserve)` | `Reserve`, `ReserveExact(pixels)`, `Respect` (default), `Ignore` |
 | `.keyboard(Keyboard::OnDemand)` | `None` (default), `OnDemand`, `Exclusive` |
 | `.on_key(handler)` | handles keys, `Fn(Key)` |
 | `.visible(bool)` | hides or shows the window, which keeps running |

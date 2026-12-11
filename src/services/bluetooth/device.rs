@@ -1,6 +1,6 @@
 use crate::Value;
 
-// a phone, headset or other device bluez knows about
+/// a phone, headset or other device bluez knows about
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BluetoothDevice {
     // the d-bus object, used to connect, pair and forget
@@ -51,30 +51,37 @@ impl BluetoothDevice {
         }
     }
 
+    /// the d-bus object path of the device.
     pub fn path(&self) -> &str {
         &self.path
     }
 
+    /// the name it shows, its address when it has none.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// its bluetooth address, like AA:BB:CC:DD:EE:FF.
     pub fn address(&self) -> &str {
         &self.address
     }
 
+    /// the icon name it says it wants, like audio-headset.
     pub fn icon(&self) -> &str {
         &self.icon
     }
 
+    /// whether it was paired with this machine.
     pub fn paired(&self) -> bool {
         self.paired
     }
 
+    /// whether it is connected right now.
     pub fn connected(&self) -> bool {
         self.connected
     }
 
+    /// its battery, from 0 to 100, none when it does not say.
     pub fn battery(&self) -> Option<u8> {
         self.battery
     }

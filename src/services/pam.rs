@@ -16,7 +16,7 @@ use crate::Service;
 pub use config::PamConfig;
 pub use types::{PamError, PamMessage, PamMessageKind, PamResult};
 
-// one authentication at a time, separate from whether it belongs to the session lock
+/// one authentication at a time, separate from whether it belongs to the session lock
 #[derive(Default)]
 pub struct Pam {
     session: Option<Arc<Session>>,
@@ -56,21 +56,23 @@ impl Service for Pam {
 }
 
 impl Pam {
-    // true until the native worker has finished, including cleanup after cancellation
+    /// true until the native worker has finished, including cleanup after cancellation
     pub fn active(&self) -> bool {
         self.session.is_some()
     }
 
+    /// what PAM said and asked since the check started.
     pub fn messages(&self) -> &[PamMessage] {
         &self.messages
     }
 
-    // only the current unanswered prompt; its id must accompany a response
+    /// only the current unanswered prompt; its id must accompany a response
     pub fn prompt(&self) -> Option<&PamMessage> {
         let (id, _) = self.prompt.as_ref()?;
         self.messages.last().filter(|message| message.id() == *id)
     }
 
+    /// how it ended, none while it is still running.
     pub fn result(&self) -> Option<&PamResult> {
         self.result.as_ref()
     }

@@ -21,15 +21,18 @@ pub struct Style {
     pub(crate) opacity: f32,
 }
 
-// something a canvas draws, every shape gets the same builder methods for how it looks
+/// something a canvas draws, every shape gets the same builder methods for how it looks
 pub trait Shape {
-    // the outline in the canvas's own coordinates, for a canvas of this size
+    /// the outline in the canvas's own coordinates, for a canvas of this size
     fn trace(&self, width: f32, height: f32) -> Option<graphics::BezierPath>;
 
+    /// how it looks: fill, stroke, cap and opacity.
     fn style(&self) -> &Style;
 
+    /// the same, to change it.
     fn style_mut(&mut self) -> &mut Style;
 
+    /// paints its inside with this color.
     fn fill(mut self, color: impl Into<Color>) -> Self
     where
         Self: Sized,
@@ -39,6 +42,7 @@ pub trait Shape {
         self
     }
 
+    /// draws a line of this thickness along its outline.
     fn stroke(mut self, thickness: f32, color: impl Into<Color>) -> Self
     where
         Self: Sized,
@@ -49,6 +53,7 @@ pub trait Shape {
         self
     }
 
+    /// how the ends of an open line look.
     fn cap(mut self, cap: Cap) -> Self
     where
         Self: Sized,
@@ -58,6 +63,7 @@ pub trait Shape {
         self
     }
 
+    /// fades the whole shape, from 0 to 1.
     fn opacity(mut self, opacity: f32) -> Self
     where
         Self: Sized,

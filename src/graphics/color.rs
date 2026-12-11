@@ -1,3 +1,4 @@
+/// a color, one byte each for red, green, blue and alpha.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Color {
     pub(crate) r: u8,
@@ -7,44 +8,55 @@ pub struct Color {
 }
 
 impl Color {
+    /// nothing drawn at all.
     pub const TRANSPARENT: Self = Self::rgba(0, 0, 0, 0);
 
+    /// #000000.
     pub const BLACK: Self = Self::rgb(0, 0, 0);
 
+    /// #ffffff.
     pub const WHITE: Self = Self::rgb(255, 255, 255);
 
+    /// #ff0000.
     pub const RED: Self = Self::rgb(255, 0, 0);
 
+    /// #00ff00.
     pub const GREEN: Self = Self::rgb(0, 255, 0);
 
+    /// #0000ff.
     pub const BLUE: Self = Self::rgb(0, 0, 255);
 
+    /// a fully opaque color from its three channels.
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b, a: 255 }
     }
 
+    /// a color from its four channels, alpha 0 is invisible and 255 opaque.
     pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
         Self { r, g, b, a }
     }
 
-    // read only, so a theme can mix colors without reaching into the fields
+    /// read only, so a theme can mix colors without reaching into the fields
     pub fn red(&self) -> u8 {
         self.r
     }
 
+    /// its green, from 0 to 255.
     pub fn green(&self) -> u8 {
         self.g
     }
 
+    /// its blue, from 0 to 255.
     pub fn blue(&self) -> u8 {
         self.b
     }
 
+    /// its alpha, from 0 to 255.
     pub fn alpha(&self) -> u8 {
         self.a
     }
 
-    // "#rrggbb", or "#rrggbbaa" when not fully opaque
+    /// "#rrggbb", or "#rrggbbaa" when not fully opaque
     pub fn hex(&self) -> String {
         let rgb = format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b);
 

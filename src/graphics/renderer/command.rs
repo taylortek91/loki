@@ -34,6 +34,15 @@ pub enum Command {
         color: Color,
     },
 
+    // the same line, painted with a gradient spread across the rectangle
+    BorderGradient {
+        area: Area,
+        radius: Corners,
+        thickness: f32,
+        transform: Transform,
+        gradient: Gradient,
+    },
+
     Fill {
         path: BezierPath,
         transform: Transform,
@@ -46,6 +55,16 @@ pub enum Command {
         area: Area,
         transform: Transform,
         gradient: Gradient,
+    },
+
+    // the same line, painted with a gradient spread across the area
+    StrokeGradient {
+        path: BezierPath,
+        area: Area,
+        transform: Transform,
+        thickness: f32,
+        gradient: Gradient,
+        cap: Cap,
     },
 
     // a line along the path, centered on it
@@ -113,6 +132,13 @@ pub enum Command {
     Group {
         commands: Vec<Command>,
         opacity: f32,
+    },
+
+    // commands that only show inside the path, in the area's own coordinates
+    ClipPath {
+        path: BezierPath,
+        transform: Transform,
+        commands: Vec<Command>,
     },
 
     // commands that only show inside the rounded rectangle

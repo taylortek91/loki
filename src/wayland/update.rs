@@ -1,13 +1,8 @@
-use wayland_client::{
-    Connection, Dispatch, QueueHandle,
-    protocol::wl_region::{self, WlRegion},
-};
-
 use crate::scale::ScaleFactor;
 use crate::{InputArea, LayerWindow};
 
 use super::{
-    WaylandState,
+    blur,
     layer::{self, Settings},
     surface::{Content, OpenWindow, Role},
 };
@@ -21,6 +16,7 @@ impl OpenWindow {
         };
 
         self.update_input_region(window);
+        self.update_background_blur(window);
 
         // the compositor sizes lock screens itself, and never lets them hide
         let Role::Layer {
@@ -55,6 +51,18 @@ impl OpenWindow {
          * the compositor answers with a configure and drawing starts there
          */
         layer::apply(layer_surface, &settings, self.scale_factor);
+
+        /*
+         * after being hidden the surface was unmapped, which can leave the
+         * swapchain unable to show anything ever again: the first frame after
+         * showing starts it over, and retries a present the gpu skips
+         */
+        if !was_visible {
+            self.mapping = self.mapping.shown();
+
+            self.gpu.refresh();
+            self.retries = 3;
+        }
 
         self.role.commit();
     }
@@ -100,7 +108,60 @@ impl OpenWindow {
         self.role.commit();
     }
 
+    /*
+     * the blur region the compositor has is the last one that was sent; it is
+     * resolved again every frame so a resize or a scale change sends it anew
+     */
+    pub fn update_background_blur(&mut self, window: &LayerWindow) {
+        let resolved = blur::resolve(
+            window.blur.as_ref(),
+            self.width,
+            self.height,
+            self.scale_factor,
+        );
+
+        if resolved == self.blur {
+            return;
+        }
+
+        self.blur = resolved.clone();
+
+        let Some(effect) = &self.background_effect else {
+            return;
+        };
+
+        // no region takes the effect away
+        let Some(areas) = resolved else {
+            effect.set_blur_region(None);
+
+            self.role.commit();
+
+            return;
+        };
+
+        let region = self.compositor.create_region(&self.qh, ());
+
+        for area in areas {
+            region.add(area.x, area.y, area.width, area.height);
+        }
+
+        effect.set_blur_region(Some(&region));
+
+        // the effect keeps its own copy, so the region can go right away
+        region.destroy();
+
+        // the region only reaches the compositor with a commit
+        self.role.commit();
+    }
+
     fn hide(&mut self) {
+        // already gone, the buffer was taken away once and the compositor knows
+        if self.mapping.is_hidden() {
+            return;
+        }
+
+        self.mapping = self.mapping.hidden();
+
         // taking the buffer away unmaps the window and gives back its reserved space
         self.role.wl_surface().attach(None, 0, 0);
 
@@ -116,7 +177,7 @@ impl OpenWindow {
 }
 
 // round outward so a fractional scale does not leave the edge of a clickable area out
-fn scaled_region(area: InputArea, scale_factor: ScaleFactor) -> InputArea {
+pub(super) fn scaled_region(area: InputArea, scale_factor: ScaleFactor) -> InputArea {
     let factor = f64::from(scale_factor.get());
     let x = (f64::from(area.x) * factor).floor() as i32;
     let y = (f64::from(area.y) * factor).floor() as i32;
@@ -136,19 +197,6 @@ fn scaled_region(area: InputArea, scale_factor: ScaleFactor) -> InputArea {
         } else {
             0
         },
-    }
-}
-
-// a region never sends events, but wayland-client still needs somewhere to send them
-impl Dispatch<WlRegion, ()> for WaylandState {
-    fn event(
-        _: &mut Self,
-        _: &WlRegion,
-        _: wl_region::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
     }
 }
 

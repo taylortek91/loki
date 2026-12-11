@@ -2,7 +2,7 @@ use vello::Scene;
 use vello::kurbo::{self, Join, Stroke};
 use vello::peniko::Fill;
 
-use crate::graphics::{Area, BezierPath, Cap, Color, Corners, Transform};
+use crate::graphics::{Area, BezierPath, Cap, Color, Corners, Gradient, Transform};
 
 use super::convert::{affine, bezier, paint};
 
@@ -38,6 +38,25 @@ pub(super) fn stroke(
     );
 }
 
+// the same line, painted with a gradient spread across the area
+pub(super) fn stroke_gradient(
+    scene: &mut Scene,
+    path: &BezierPath,
+    area: Area,
+    transform: Transform,
+    thickness: f32,
+    gradient: &Gradient,
+    cap: Cap,
+) {
+    let stroke = Stroke::new(f64::from(thickness))
+        .with_join(Join::Miter)
+        .with_caps(line_end(cap));
+
+    let brush = super::gradient::brush(area, gradient);
+
+    scene.stroke(&stroke, affine(transform), &brush, None, &bezier(path));
+}
+
 fn line_end(cap: Cap) -> kurbo::Cap {
     match cap {
         Cap::Butt => kurbo::Cap::Butt,
@@ -69,10 +88,42 @@ pub(super) fn border(
     transform: Transform,
     color: Color,
 ) {
-    /*
-     * a line is drawn centered on its path,
-     * so pulling the path in by half the thickness keeps the line inside the edge
-     */
+    let Some((path, stroke)) = border_path(area, radius, thickness) else {
+        return;
+    };
+
+    scene.stroke(
+        &stroke,
+        affine(transform),
+        paint(color),
+        None,
+        &bezier(&path),
+    );
+}
+
+// the same border, painted with a gradient
+pub(super) fn border_gradient(
+    scene: &mut Scene,
+    area: Area,
+    radius: Corners,
+    thickness: f32,
+    transform: Transform,
+    gradient: &Gradient,
+) {
+    let Some((path, stroke)) = border_path(area, radius, thickness) else {
+        return;
+    };
+
+    let brush = super::gradient::brush(area, gradient);
+
+    scene.stroke(&stroke, affine(transform), &brush, None, &bezier(&path));
+}
+
+/*
+ * the path and the line of a border: a line is drawn centered on its path,
+ * so the path is pulled in by half the thickness to keep the line inside
+ */
+fn border_path(area: Area, radius: Corners, thickness: f32) -> Option<(BezierPath, Stroke)> {
     let half_thickness = thickness / 2.0;
 
     let border_area = Area::new(
@@ -85,9 +136,11 @@ pub(super) fn border(
     // the pulled in path curves tighter, but never past a square corner
     let border_radius = radius.map(|corner| f32::max(corner - half_thickness, 0.0));
 
-    let Some(path) = border_area.trace(border_radius) else {
-        return;
-    };
+    let path = border_area.trace(border_radius)?;
 
-    stroke(scene, &path, transform, thickness, color, Cap::Butt);
+    let stroke = Stroke::new(f64::from(thickness))
+        .with_join(Join::Miter)
+        .with_caps(kurbo::Cap::Butt);
+
+    Some((path, stroke))
 }

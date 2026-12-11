@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use super::PamError;
 
 #[derive(Debug, Clone)]
+/// which pam service checks a password, and for whom.
 pub struct PamConfig {
     service: String,
     user: Option<String>,
@@ -19,7 +20,7 @@ pub(super) struct PreparedConfig {
 }
 
 impl PamConfig {
-    // the name of a policy file in /etc/pam.d, or in config_directory
+    /// the name of a policy file in /etc/pam.d, or in config_directory
     pub fn new(service: &str) -> Self {
         Self {
             service: String::from(service),
@@ -28,11 +29,13 @@ impl PamConfig {
         }
     }
 
+    /// the user to authenticate, the one running the shell by default.
     pub fn user(mut self, user: &str) -> Self {
         self.user = Some(String::from(user));
         self
     }
 
+    /// where the pam configuration files live, /etc/pam.d by default.
     pub fn config_directory(mut self, directory: impl AsRef<Path>) -> Self {
         self.directory = Some(directory.as_ref().to_path_buf());
         self

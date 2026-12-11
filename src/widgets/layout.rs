@@ -49,6 +49,14 @@ impl Layout {
         }
     }
 
+    // one more child at the end, measured again like a gap change
+    pub fn push(&mut self, child: Box<dyn Widget>) {
+        self.children.push(child);
+
+        self.measured_width = measure::width(self.direction, &self.children, self.gap);
+        self.measured_height = measure::height(self.direction, &self.children, self.gap);
+    }
+
     // gaps change how much room the children need, so they are measured again
     pub fn set_gap(&mut self, gap: f32) {
         self.gap = gap;
@@ -186,5 +194,4 @@ impl Widget for Layout {
             child.draw_and_collect_targets(renderer, child_area, targets);
         }
     }
-
 }

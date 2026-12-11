@@ -2,7 +2,8 @@ use smithay_client_toolkit::seat::keyboard::{
     KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers,
 };
 use wayland_client::{
-    Connection, Proxy, QueueHandle, protocol::{wl_keyboard::WlKeyboard, wl_surface::WlSurface},
+    Connection, Proxy, QueueHandle,
+    protocol::{wl_keyboard::WlKeyboard, wl_surface::WlSurface},
 };
 
 use crate::Key;
@@ -56,22 +57,37 @@ impl KeyboardHandler for WaylandState {
         let window = surface.id().protocol_id();
         let key = to_key(&event);
 
+        /*
+         * the key belongs to this window, so handlers find the widget state kept
+         * under their names the same way drawing does
+         */
+        let before = focus::drawing();
+        focus::start_drawing(window);
+
         // a focused text input takes the key before the window's on_key sees it
         if focus::send(window, key) {
+            focus::start_drawing(before);
+
             self.request_frame_on(&surface);
 
             return;
         }
 
-        let Some(window) = self.window(&surface) else {
+        let Some(open) = self.window(&surface) else {
+            focus::start_drawing(before);
+
             return;
         };
 
-        let Some(on_key) = &window.on_key else {
+        let Some(on_key) = &open.on_key else {
+            focus::start_drawing(before);
+
             return;
         };
 
         on_key(key);
+
+        focus::start_drawing(before);
 
         // a service the handler changed wakes its own readers, this window redraws for the rest
         self.request_frame_on(&surface);

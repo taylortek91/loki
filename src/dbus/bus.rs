@@ -15,19 +15,20 @@ static SESSION: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::sess
 static SYSTEM: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::system().ok());
 
 #[derive(Clone, Copy)]
+/// one connection to a d-bus socket, shared by every service that talks to it.
 pub struct Bus {
     pub(crate) connection: Option<&'static Connection>,
 }
 
 impl Bus {
-    // the user's own programs: media players, notifications, the tray
+    /// the user's own programs: media players, notifications, the tray
     pub fn session() -> Self {
         Self {
             connection: SESSION.as_ref(),
         }
     }
 
-    // programs shared by every user: NetworkManager, UPower, logind
+    /// programs shared by every user: NetworkManager, UPower, logind
     pub fn system() -> Self {
         Self {
             connection: SYSTEM.as_ref(),
@@ -38,6 +39,7 @@ impl Bus {
      * a failed call gives Value::Nothing instead of panicking,
      * because a player or network service that is not running is normal
      */
+    /// calls a method and gives back its first answer, `Nothing` when it failed.
     pub fn call(
         &self,
         destination: &str,
@@ -72,6 +74,7 @@ impl Bus {
         }
     }
 
+    /// reads one property of an object.
     pub fn property(&self, destination: &str, path: &str, interface: &str, name: &str) -> Value {
         let arguments = [Argument::from(interface), Argument::from(name)];
 
@@ -84,6 +87,7 @@ impl Bus {
         )
     }
 
+    /// writes one property of an object.
     pub fn set_property(
         &self,
         destination: &str,
@@ -108,7 +112,7 @@ impl Bus {
         );
     }
 
-    // sent to everyone watching, and a failed send only means nobody hears it
+    /// sent to everyone watching, and a failed send only means nobody hears it
     pub fn emit(&self, path: &str, interface: &str, name: &str, arguments: &[Argument]) {
         let Some(connection) = self.connection else {
             return;
@@ -125,7 +129,7 @@ impl Bus {
         let _ = connection.emit_signal(None::<&str>, path, interface, name, &body);
     }
 
-    // false when another program already owns the name, amane never takes it from them
+    /// false when another program already owns the name, amane never takes it from them
     pub fn own(&self, name: &str) -> bool {
         let Some(connection) = self.connection else {
             return false;

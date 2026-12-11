@@ -6,6 +6,7 @@ use super::pulse::Stream;
  * keeps two of them apart
  */
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// one program playing sound, as the audio server lists it.
 pub struct AudioApp {
     // what the app calls itself, like "Firefox"
     pub(crate) name: String,
@@ -27,26 +28,32 @@ pub struct AudioApp {
 }
 
 impl AudioApp {
+    /// the name the program gave itself.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// the icon it asked for, none when it did not.
     pub fn icon(&self) -> Option<&str> {
         self.icon.as_deref()
     }
 
+    /// the program behind it, like firefox, none when unknown.
     pub fn binary(&self) -> Option<&str> {
         self.binary.as_deref()
     }
 
+    /// its process id, none when unknown.
     pub fn process(&self) -> Option<u32> {
         self.process
     }
 
+    /// its own volume, from 0 to 100.
     pub fn volume(&self) -> u8 {
         self.volume
     }
 
+    /// whether it is muted.
     pub fn muted(&self) -> bool {
         self.muted
     }

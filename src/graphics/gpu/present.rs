@@ -5,9 +5,20 @@ use crate::graphics::renderer::Command;
 use super::{Gpu, texture};
 
 impl Gpu {
+    /*
+     * the window was hidden, which unmapped its surface: the swapchain of before
+     * may never hand a buffer to the screen again, so the next frame starts over
+     * with a new one. wgpu's configure always makes a new swapchain.
+     */
+    pub fn refresh(&mut self) {
+        self.stale = true;
+    }
+
     // false when the frame was skipped, so nothing was committed
     pub fn draw(&mut self, commands: Vec<Command>, width: u32, height: u32) -> bool {
-        if self.config.width != width || self.config.height != height {
+        if self.stale || self.config.width != width || self.config.height != height {
+            self.stale = false;
+
             self.config.width = width;
             self.config.height = height;
 

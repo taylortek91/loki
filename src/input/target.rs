@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::graphics::{Area, Transform};
+use crate::state::Scope;
 use crate::{Button, Cursor, Key, Point, Scroll};
 
 /*
@@ -15,15 +16,26 @@ pub type KeyHandler = Rc<dyn Fn(Key)>;
 pub type PointHandler = Rc<dyn Fn(Point)>;
 pub type DropHandler = Rc<dyn Fn(Vec<PathBuf>)>;
 
+// runs when a drag comes in, moves over, leaves, or is let go
+pub type DragHandler = Rc<dyn Fn(Point)>;
+pub type PlainHandler = Rc<dyn Fn()>;
+
 #[derive(Clone, Default)]
 pub struct Handlers {
     pub click: Option<ClickHandler>,
     pub hover: Option<HoverHandler>,
     pub scroll: Option<ScrollHandler>,
     pub drag: Option<PointHandler>,
+    pub drag_start: Option<PointHandler>,
     pub drag_end: Option<PointHandler>,
     pub motion: Option<PointHandler>,
     pub drop: Option<DropHandler>,
+
+    // a drag from another widget of the shell, over this one
+    pub drag_enter: Option<DragHandler>,
+    pub drag_leave: Option<PlainHandler>,
+    pub drag_over: Option<DragHandler>,
+    pub drag_drop: Option<DragHandler>,
 
     // not a handler, but it belongs to the same spot the pointer is over
     pub cursor: Option<Cursor>,
@@ -36,6 +48,12 @@ pub struct Target {
 
     // turns a window position into the area's own space, undoing rotated, scaled or moved parents
     pub inverse: Transform,
+
+    // named rectangles use this to track hover/pressed styling
+    pub interaction_id: Option<String>,
+
+    // the window the target was made in, so its state does not mix with another window's
+    pub scope: Scope,
 }
 
 impl Target {
@@ -44,6 +62,8 @@ impl Target {
             area,
             handlers,
             inverse: Transform::IDENTITY,
+            interaction_id: None,
+            scope: 0,
         }
     }
 

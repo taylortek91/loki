@@ -54,6 +54,8 @@ impl WaylandState {
 
     // the windows open_window asked for, skipping any already open
     pub fn open_requested(&mut self) {
+        self.open_requested_popups();
+
         let mut queue = REQUESTED.lock().unwrap_or_else(PoisonError::into_inner);
 
         let requested = mem::take(&mut *queue);

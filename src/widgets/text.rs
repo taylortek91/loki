@@ -10,6 +10,7 @@ use super::Widget;
 
 use lines::Rules;
 
+/// a run of words drawn with one font, size and color.
 pub struct Text {
     content: String,
     size: f32,
@@ -23,6 +24,7 @@ pub struct Text {
 }
 
 impl Text {
+    /// the text, 16 pixels black by default.
     pub fn new(content: impl Into<String>) -> Self {
         Self {
             content: content.into(),
@@ -35,55 +37,63 @@ impl Text {
         }
     }
 
+    /// the height of the letters, in logical pixels.
     pub fn size(mut self, size: f32) -> Self {
         self.size = size;
 
         self
     }
 
+    /// what the letters are painted with.
     pub fn color(mut self, color: Color) -> Self {
         self.color = color;
 
         self
     }
 
+    /// the font family, found through fontconfig.
     pub fn font(mut self, family: &str) -> Self {
         self.font = Some(String::from(family));
 
         self
     }
 
+    /// how heavy the letters are, see [`Weight`].
     pub fn weight(mut self, weight: impl Into<Weight>) -> Self {
         self.weight = weight.into();
 
         self
     }
 
+    /// breaks long lines onto more lines instead of running past the width.
     pub fn wrap(mut self) -> Self {
         self.rules.wrap = true;
 
         self
     }
 
+    /// cuts a line that does not fit and ends it with an ellipsis.
     pub fn elide(mut self) -> Self {
         self.rules.elide = true;
 
         self
     }
 
+    /// keeps at most this many lines, the rest is cut with an ellipsis.
     pub fn max_lines(mut self, count: usize) -> Self {
         self.rules.max_lines = Some(count);
 
         self
     }
 
+    /// measures by the letters' ink instead of their advance, so an icon centers exactly.
     pub fn tight(mut self) -> Self {
         self.tight = true;
 
         self
     }
 
-    // how tall it is once laid out in this width, for wrapped text whose height depends on it
+    /// how tall it is once laid out in this width, for wrapped text whose height depends on it
     pub fn height_in(&self, width: f32) -> f32 {
         let font = self.face();
 

@@ -1,0 +1,4 @@
+rectangle 0,0 200x100 radius 0 #11111b
+rectangle 60,10 80x20 radius 0 #cdd6f4
+rectangle 78,38 20x20 radius 0 #89b4fa
+rectangle 102,38 20x20 radius 0 #a6e3a1

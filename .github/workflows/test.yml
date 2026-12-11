@@ -15,5 +15,17 @@ jobs:
       # the flake's dev shell already lists every library amane links
       - uses: cachix/install-nix-action@v31
 
+      # one style for the whole tree
+      - run: nix develop -c cargo fmt --all --check
+
+      # everything compiles: the library, the cli and every example
+      - run: nix develop -c cargo check --all-targets --workspace
+
+      # and it compiles without a warning
+      - run: nix develop -c cargo clippy --all-targets --workspace -- -D warnings
+
+      # and still builds with no service at all
+      - run: nix develop -c cargo check --no-default-features --all-targets
+
       # only the library tests, they run without a compositor
-      - run: nix develop -c cargo test --lib
+      - run: nix develop -c cargo test --workspace --lib

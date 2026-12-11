@@ -128,7 +128,9 @@ fn decode(key: Key) {
  * for them already know how big they can ever be shown
  */
 pub fn note_screen(width: u32, height: u32) {
-    let mut largest = LARGEST_SCREEN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut largest = LARGEST_SCREEN
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
 
     largest.0 = largest.0.max(width);
     largest.1 = largest.1.max(height);
@@ -136,7 +138,9 @@ pub fn note_screen(width: u32, height: u32) {
 
 // none before any monitor is known, then the image keeps its own size
 fn largest_screen() -> Option<(u32, u32)> {
-    let (width, height) = *LARGEST_SCREEN.lock().unwrap_or_else(PoisonError::into_inner);
+    let (width, height) = *LARGEST_SCREEN
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
 
     if width == 0 || height == 0 {
         return None;

@@ -50,7 +50,9 @@ pub fn load_weighted(family: Option<&str>, weight: Weight) -> FontRef<'static> {
     // bold and regular are different files, so each weight is kept apart
     let key = format!("{family} {}", weight.style());
 
-    let mut fonts_by_family = FONTS_BY_FAMILY.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut fonts_by_family = FONTS_BY_FAMILY
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
 
     if let Some(font) = fonts_by_family.get(&key) {
         return *font;

@@ -7,6 +7,7 @@ use crate::input::Target;
 
 use super::Widget;
 
+/// a window onto a taller child, moved by scrolling, with its offset kept by name.
 pub struct ScrollArea {
     // the view builds a fresh area on every redraw, so the offset is kept under this name
     id: &'static str,
@@ -18,6 +19,7 @@ pub struct ScrollArea {
 }
 
 impl ScrollArea {
+    /// shows the child inside this much room, kept under this name.
     pub fn new(id: &'static str, child: impl Widget + 'static) -> Self {
         Self {
             id,
@@ -27,16 +29,27 @@ impl ScrollArea {
         }
     }
 
+    /// how wide the window is.
     pub fn width(mut self, width: impl Into<Size>) -> Self {
         self.width = width.into();
 
         self
     }
 
+    /// how tall the window is.
     pub fn height(mut self, height: impl Into<Size>) -> Self {
         self.height = height.into();
 
         self
+    }
+
+    /*
+     * how far the area has scrolled, read by the name it was made with:
+     * 0 for one that never scrolled or was never drawn
+     */
+    /// how far the area with this name scrolled, 0 for one that never did.
+    pub fn offset(id: &'static str) -> f32 {
+        offsets::get(id)
     }
 
     // how far the child can move up before its bottom edge meets the area's
@@ -76,5 +89,19 @@ impl Widget for ScrollArea {
 
     fn collect_targets(&self, area: Area, targets: &mut Vec<Target>) {
         targets::collect_targets(self, area, targets);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_offset_is_read_by_name() {
+        assert_eq!(ScrollArea::offset("read-by-name"), 0.0);
+
+        offsets::set("read-by-name", 42.0);
+
+        assert_eq!(ScrollArea::offset("read-by-name"), 42.0);
     }
 }

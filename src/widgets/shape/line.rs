@@ -2,7 +2,7 @@ use crate::graphics::{self, PathBuilder};
 
 use super::{Shape, Style};
 
-// a straight line between two points in canvas coordinates
+/// a straight line between two points in canvas coordinates
 pub struct Line {
     pub(crate) start: (f32, f32),
     pub(crate) end: (f32, f32),
@@ -10,6 +10,7 @@ pub struct Line {
 }
 
 impl Line {
+    /// a line from the top left corner, which `from` and `to` move.
     pub fn new() -> Self {
         Self {
             start: (0.0, 0.0),
@@ -18,12 +19,14 @@ impl Line {
         }
     }
 
+    /// where it starts, in the canvas's coordinates.
     pub fn from(mut self, x: f32, y: f32) -> Self {
         self.start = (x, y);
 
         self
     }
 
+    /// where it ends, in the canvas's coordinates.
     pub fn to(mut self, x: f32, y: f32) -> Self {
         self.end = (x, y);
 

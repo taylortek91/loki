@@ -6,6 +6,7 @@ pub use notification::{Action, Notification, Urgency};
 
 use crate::Service;
 
+/// the notifications on screen, and the daemon that takes them from other programs.
 pub struct Notifications {
     list: Vec<Notification>,
 
@@ -43,20 +44,22 @@ impl Service for Notifications {
 }
 
 impl Notifications {
-    // oldest first
+    /// oldest first
     pub fn list(&self) -> &[Notification] {
         &self.list
     }
 
-    // false when another daemon like mako or dunst already owns the name
+    /// false when another daemon like mako or dunst already owns the name
     pub fn running(&self) -> bool {
         self.running
     }
 
+    /// closes the notification with this id.
     pub fn dismiss(id: u32) {
         Self::write().close(id, Reason::Dismissed);
     }
 
+    /// closes every notification.
     pub fn clear() {
         let mut notifications = Self::write();
 
@@ -71,12 +74,12 @@ impl Notifications {
         }
     }
 
-    // a button was pressed, pass the key from notification.actions()
+    /// a button was pressed, pass the key from notification.actions()
     pub fn invoke(id: u32, key: &str) {
         Self::write().run_action(id, key);
     }
 
-    // the notification itself was clicked: its default action, or a dismiss when it has none
+    /// the notification itself was clicked: its default action, or a dismiss when it has none
     pub fn click(id: u32) {
         let mut notifications = Self::write();
 

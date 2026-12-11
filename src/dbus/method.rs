@@ -4,7 +4,7 @@ use zbus::{MatchRule, Message};
 
 use super::{Argument, Bus, Value, convert};
 
-// a call another program made to amane, waiting for its answer
+/// a call another program made to amane, waiting for its answer
 pub struct Method {
     pub(crate) connection: &'static Connection,
 
@@ -23,15 +23,17 @@ pub struct Methods {
 }
 
 impl Method {
+    /// the method's name, like Get or Set.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// what it answered, in the order the interface declares them.
     pub fn arguments(&self) -> &[Value] {
         &self.arguments
     }
 
-    // a failed reply means the caller already left, so there is nobody to tell
+    /// a failed reply means the caller already left, so there is nobody to tell
     pub fn reply(&self, arguments: &[Argument]) {
         let header = self.message.header();
 
@@ -53,6 +55,7 @@ impl Bus {
      * so call it from a service thread, and before own(),
      * so the first calls are not missed
      */
+    /// every method an object offers on this interface.
     pub fn methods(&self, path: &str, interface: &str) -> Methods {
         let rule = MatchRule::builder()
             .msg_type(Type::MethodCall)

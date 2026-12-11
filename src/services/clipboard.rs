@@ -10,6 +10,7 @@ static PASTE_REQUESTED: Mutex<Option<String>> = Mutex::new(None);
 const MAX_ENTRIES: usize = 100;
 
 #[derive(Default)]
+/// the system clipboard, with a history of what was copied.
 pub struct Clipboard {
     list: Vec<String>,
 }
@@ -23,7 +24,7 @@ impl Service for Clipboard {
 }
 
 impl Clipboard {
-    // newest first
+    /// newest first
     pub fn list(&self) -> &[String] {
         &self.list
     }
@@ -46,6 +47,7 @@ impl Clipboard {
      * types this entry into the app that has focus, like from a click on
      * a history row; a second paste before the first is typed replaces it
      */
+    /// types this text into the focused app, as if pasted.
     pub fn paste(text: &str) {
         let mut requested = PASTE_REQUESTED
             .lock()

@@ -1,4 +1,5 @@
 #[macro_export]
+/// makes a list of widgets out of expressions, boxing and type erasing each.
 macro_rules! children {
     ($($child:expr),* $(,)?) => {
         vec![
@@ -10,6 +11,7 @@ macro_rules! children {
 }
 
 #[macro_export]
+/// makes a list of shapes out of expressions, boxing and type erasing each.
 macro_rules! shapes {
     ($($shape:expr),* $(,)?) => {
         vec![
@@ -21,6 +23,7 @@ macro_rules! shapes {
 }
 
 #[macro_export]
+/// makes a list of d-bus arguments out of expressions.
 macro_rules! arguments {
     ($($argument:expr),* $(,)?) => {
         vec![

@@ -2,6 +2,7 @@ use crate::compositor;
 use crate::services::worker;
 use crate::{Service, Workspace};
 
+/// every workspace of every monitor of the running compositor.
 pub struct Workspaces {
     list: Vec<Workspace>,
 }
@@ -37,11 +38,12 @@ impl Service for Workspaces {
 }
 
 impl Workspaces {
-    // sorted by monitor, then by position on it
+    /// sorted by monitor, then by position on it
     pub fn list(&self) -> &[Workspace] {
         &self.list
     }
 
+    /// switches to the workspace with this id.
     pub fn focus(id: i64) {
         worker::run(move || compositor::focus_workspace(id));
     }

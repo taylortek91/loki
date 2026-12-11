@@ -1,10 +1,17 @@
+//! what the pointer and the keyboard did, and where.
+
+pub mod drag;
 pub mod focus;
+pub mod interaction;
 mod pointer;
 mod target;
 
+pub use drag::Drag;
 pub use pointer::Pointer;
 pub use target::{Handlers, KeyHandler, Target, clip};
 
+/// a mouse button.
+#[allow(missing_docs)] // the names say what they are, Middle is the odd one
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Button {
     #[default]
@@ -12,13 +19,15 @@ pub enum Button {
 
     Right,
 
-    // pressing down on the scroll wheel
+    /// pressing down on the scroll wheel
     Middle,
 }
 
+/// a key as widgets see it, already turned from the compositor's codes.
+#[allow(missing_docs)] // every name says which key it is, Other and Character have their own
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
-    // a key that types something: a letter, digit or symbol, already shifted
+    /// a key that types something: a letter, digit or symbol, already shifted
     Character(char),
 
     Enter,
@@ -43,31 +52,34 @@ pub enum Key {
 
     End,
 
-    // a key amane has no name for yet
+    /// a key amane has no name for yet
     Other,
 }
 
-// where the pointer is, measured from a widget's top-left corner
+/// where the pointer is, measured from a widget's top-left corner
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Point {
+    /// from the left edge.
     pub x: f32,
+    /// from the top edge.
     pub y: f32,
 }
 
-// how many pixels a compositor usually reports for one wheel step
+/// how many pixels a compositor usually reports for one wheel step.
 pub const PIXELS_PER_LINE: f32 = 15.0;
 
-// measured in lines, so a mouse wheel and a touchpad move things the same distance
+/// measured in lines, so a mouse wheel and a touchpad move things the same distance
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Scroll {
-    // positive scrolls right
+    /// positive scrolls right
     pub x: f32,
 
-    // positive scrolls down
+    /// positive scrolls down
     pub y: f32,
 }
 
-// the pointer's look while it is over a widget
+/// the pointer's look while it is over a widget.
+#[allow(missing_docs)] // the names are the usual cursor names, Resize* say which edge
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cursor {
     Default,
@@ -92,15 +104,14 @@ pub enum Cursor {
     ResizeVertical,
 }
 
+/// the cursors as values, so `Text` and `Pointer` can sit next to
+/// the Text widget without a `Cursor::` prefix.
 pub mod cursor_names {
     #![allow(non_upper_case_globals)]
+    #![allow(missing_docs)] // each one is the cursor of the same name
 
     use super::Cursor;
 
-    /*
-     * values, not types, so `Text` and `Pointer` can sit next to
-     * the Text widget without a Cursor:: prefix
-     */
     pub const Default: Cursor = Cursor::Default;
     pub const Pointer: Cursor = Cursor::Pointer;
     pub const Text: Cursor = Cursor::Text;

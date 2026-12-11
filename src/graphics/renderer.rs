@@ -1,9 +1,11 @@
 mod command;
 mod effect;
 mod shape;
+#[cfg(test)]
+mod snapshot;
 mod text;
 
-use super::{Area, Corners, Transform};
+use super::{Area, BezierPath, Corners, Transform};
 
 pub use command::Command;
 pub use effect::VALUE_ROWS;
@@ -77,6 +79,19 @@ impl Renderer {
             area,
             radius,
             transform: self.transform,
+            commands: group.commands,
+        });
+    }
+
+    // what the group drew only shows inside the path, which is in the area's own coordinates
+    pub fn clip_path(&mut self, group: Renderer, path: &BezierPath, area: Area) {
+        if area.width <= 0.0 || area.height <= 0.0 {
+            return;
+        }
+
+        self.commands.push(Command::ClipPath {
+            path: path.clone(),
+            transform: self.inside(area),
             commands: group.commands,
         });
     }

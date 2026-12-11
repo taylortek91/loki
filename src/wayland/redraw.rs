@@ -8,7 +8,7 @@ use crate::graphics::Renderer;
 use crate::input::focus;
 use crate::timing::{self, Timing};
 
-use super::surface::{OpenWindow, Role};
+use super::surface::OpenWindow;
 
 impl OpenWindow {
     // one frame: run the view, send its settings, draw it and show it
@@ -31,8 +31,8 @@ impl OpenWindow {
 
         self.update_surface(&content);
 
-        // 0 until the compositor configures the window, and again while it is hidden
-        if self.width == 0 || self.height == 0 || !self.shown() {
+        // hidden, or shown but not configured yet: nothing can be drawn
+        if !self.mapping.is_mapped() {
             return;
         }
 
@@ -46,7 +46,11 @@ impl OpenWindow {
         };
 
         // text inputs drawn now belong to this window
-        focus::start_drawing(self.role.wl_surface().id().protocol_id());
+        let window = self.role.wl_surface().id().protocol_id();
+        focus::start_drawing(window);
+
+        // and so does the state widgets keep between frames, older frames of it are dropped
+        crate::State::start_frame(window);
 
         let frame = frame::build(
             root.as_ref(),
@@ -94,18 +98,24 @@ impl OpenWindow {
 
         self.last_frame = Some(started);
 
-        // a skipped frame commits nothing, so the request goes out on its own
-        if !presented && frame.moving {
-            self.role.commit();
-        }
-    }
+        /*
+         * a skipped frame commits nothing, so the request goes out on its own.
+         * right after a window is shown the first presents can be skipped while
+         * the compositor still holds the buffers of before, and nothing else
+         * would draw the window again: a few retries get that first buffer out
+         */
+        if !presented {
+            if frame.moving {
+                self.role.commit();
+            } else if self.retries > 0 {
+                self.retries -= 1;
 
-    // whether the window should be on screen; a hidden one gets no frames
-    fn shown(&self) -> bool {
-        match &self.role {
-            Role::Layer { settings, .. } => settings.visible,
+                self.ask_for_frame();
 
-            _ => true,
+                self.role.commit();
+            }
+        } else {
+            self.retries = 0;
         }
     }
 
@@ -114,7 +124,7 @@ impl OpenWindow {
          * a hidden or unconfigured window gets no frame callbacks,
          * so the view runs right away to see if the window should show
          */
-        if self.width == 0 || !self.shown() {
+        if !self.mapping.is_mapped() {
             self.redraw();
 
             return;

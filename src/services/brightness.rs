@@ -12,6 +12,7 @@ const SESSION_PATH: &str = "/org/freedesktop/login1/session/auto";
 const SESSION: &str = "org.freedesktop.login1.Session";
 
 #[derive(Default)]
+/// how bright the screen is.
 pub struct Brightness {
     // none on a desktop monitor without a backlight
     path: Option<PathBuf>,
@@ -61,10 +62,12 @@ impl Service for Brightness {
 }
 
 impl Brightness {
+    /// whether the screen can be dimmed at all.
     pub fn present(&self) -> bool {
         self.path.is_some()
     }
 
+    /// how bright it is, from 0 to 100.
     pub fn percent(&self) -> u8 {
         self.percent
     }
@@ -73,6 +76,7 @@ impl Brightness {
      * the backlight file belongs to root, so logind writes it for us;
      * it allows that for whoever sits at the machine, with no password
      */
+    /// dims or brightens it, from 0 to 100.
     pub fn set(percent: u8) {
         worker::run(move || write_level(percent));
     }

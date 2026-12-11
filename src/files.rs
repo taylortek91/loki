@@ -11,7 +11,9 @@ pub struct FileChanges {
     buffer: [u8; 4096],
 }
 
-/*
+/**
+ * watches a file and hands back the changes to it.
+ *
  * editors save by writing a new file and renaming it over the old one,
  * which ends a watch on the file itself, so the folder is watched instead
  */

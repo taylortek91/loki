@@ -68,6 +68,24 @@ pub fn layer_blur(window: &LayerWindow) -> Option<Vec<InputArea>> {
     }
 }
 
+/// Send a key to a layer window's on_key handler, if it has one.
+pub fn layer_key(window: &LayerWindow, key: crate::Key) -> bool {
+    let Some(handler) = &window.on_key else {
+        return false;
+    };
+    handler(key);
+    true
+}
+
+/// Send a key to a normal window's on_key handler, if it has one.
+pub fn window_key(window: &Window, key: crate::Key) -> bool {
+    let Some(handler) = &window.on_key else {
+        return false;
+    };
+    handler(key);
+    true
+}
+
 pub fn window_size(window: &Window) -> (f32, f32) {
     (window.width, window.height)
 }

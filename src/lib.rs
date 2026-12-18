@@ -1,4 +1,5 @@
 #![warn(missing_docs)]
+#![cfg_attr(feature = "testing", allow(missing_docs))]
 
 //! a library for building Wayland desktop shells: bars, panels, launchers and
 //! lock screens, written as plain Rust and run by the `amane` command.
@@ -32,6 +33,9 @@ mod timing;
 mod wayland;
 mod widgets;
 mod window;
+
+#[cfg(feature = "testing")]
+pub mod testing;
 
 pub use animation::{Animation, Blend, Easing, request_frame};
 pub use app::App;

@@ -1,0 +1,77 @@
+#![allow(missing_docs)]
+
+//! Test helpers for crates that build their UI on amane.
+//!
+//! Enable the `testing` feature and use these to build a window's frame and
+//! drive it with a synthetic pointer without a compositor.
+
+pub use crate::frame::Frame;
+pub use crate::graphics::Area;
+pub use crate::input::{Pointer, Target};
+pub use crate::layer_window::{InputArea, Layer, WindowSize, Zone};
+
+use crate::frame::build;
+use crate::scale::ScaleFactor;
+use crate::{LayerWindow, Window, Widget};
+
+/// Build the frame of a layer window at a logical size.
+pub fn layer_frame(window: &LayerWindow, width: u32, height: u32) -> Frame {
+    let root = window.root.as_deref().expect("layer window has a child");
+    build(root, width, height, 1.0, ScaleFactor::default())
+}
+
+/// Build the frame of a normal window at a logical size.
+pub fn window_frame(window: &Window, width: u32, height: u32) -> Frame {
+    let root = window.root.as_deref().expect("window has a child");
+    build(root, width, height, 1.0, ScaleFactor::default())
+}
+
+/// The root widget of a layer window, for inspecting it directly.
+pub fn layer_root(window: &LayerWindow) -> Option<&dyn Widget> {
+    window.root.as_deref()
+}
+
+/// The root widget of a normal window, for inspecting it directly.
+pub fn window_root(window: &Window) -> Option<&dyn Widget> {
+    window.root.as_deref()
+}
+
+pub fn layer_size(window: &LayerWindow) -> (WindowSize, WindowSize) {
+    (window.width, window.height)
+}
+
+pub fn layer_visible(window: &LayerWindow) -> bool {
+    window.visible
+}
+
+pub fn layer_input_region(window: &LayerWindow) -> Option<Vec<InputArea>> {
+    window.input_region.clone()
+}
+
+pub fn layer_zone(window: &LayerWindow) -> Zone {
+    window.zone
+}
+
+pub fn layer_namespace(window: &LayerWindow) -> &'static str {
+    window.namespace
+}
+
+pub fn layer_layer(window: &LayerWindow) -> Layer {
+    window.layer
+}
+
+pub fn layer_blur(window: &LayerWindow) -> Option<Vec<InputArea>> {
+    match &window.blur {
+        Some(crate::layer_window::BackgroundBlur::Full) => None,
+        Some(crate::layer_window::BackgroundBlur::Region(areas)) => Some(areas.clone()),
+        None => Some(Vec::new()),
+    }
+}
+
+pub fn window_size(window: &Window) -> (f32, f32) {
+    (window.width, window.height)
+}
+
+pub fn window_title(window: &Window) -> &str {
+    &window.title
+}

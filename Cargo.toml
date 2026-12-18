@@ -21,6 +21,9 @@ dbus = ["dep:zbus"]
 # the session lock service, which checks passwords with pam
 lock = []
 
+# test helpers for downstream crates (frame building and pointer simulation)
+testing = []
+
 [dependencies]
 smithay-client-toolkit = { version = "0.21.1", default-features = false, features = ["calloop", "xkbcommon"] }
 vello = "0.11"

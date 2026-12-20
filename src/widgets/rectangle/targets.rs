@@ -219,7 +219,32 @@ fn collect_in_place(rectangle: &Rectangle, area: Area, targets: &mut Vec<Target>
         }));
     }
 
+    let mut focus = None;
+    if rectangle.focusable
+        && let Some(id) = &interaction_id
+    {
+        let window = crate::input::focus::drawing();
+        let activate = handlers
+            .click
+            .clone()
+            .map(|click| Rc::new(move || click(crate::Button::Left)) as Rc<dyn Fn()>);
+        focus = Some(crate::input::focus::Entry::widget(
+            id.clone(),
+            activate,
+            rectangle.on_focus_key.clone(),
+        ));
+        let click = handlers.click.take();
+        let focus_id = id.clone();
+        handlers.click = Some(Rc::new(move |button| {
+            crate::input::focus::focus_widget(window, &focus_id);
+            if let Some(click) = &click {
+                click(button);
+            }
+        }));
+    }
+
     let mut target = Target::new(area, handlers);
+    target.focus = focus;
     target.interaction_id = if has_state_styles {
         interaction_id
     } else {

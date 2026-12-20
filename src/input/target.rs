@@ -54,6 +54,10 @@ pub struct Target {
 
     // the window the target was made in, so its state does not mix with another window's
     pub scope: Scope,
+
+    // keyboard focus entry when this target is a focusable widget or input;
+    // only the final visible (clipped) targets are added to the focus order
+    pub(crate) focus: Option<crate::input::focus::Entry>,
 }
 
 impl Target {
@@ -64,6 +68,7 @@ impl Target {
             inverse: Transform::IDENTITY,
             interaction_id: None,
             scope: 0,
+            focus: None,
         }
     }
 

@@ -65,6 +65,17 @@ pub(crate) fn resolve(rectangle: &Rectangle) -> Resolved {
         translate_y: rectangle.translate_y,
     };
 
+    let some_focus = |resolved: &mut Resolved| {
+        if let Some(id) = &rectangle.interaction.id
+            && crate::input::focus::is_widget_focused(crate::input::focus::drawing(), id)
+            && let Some((thickness, color)) = rectangle.focus_border
+        {
+            resolved.border_thickness = thickness;
+            resolved.border_color = color;
+        }
+    };
+    some_focus(&mut resolved);
+
     let Some(id) = &rectangle.interaction.id else {
         return resolved;
     };
@@ -112,6 +123,8 @@ pub(crate) fn resolve(rectangle: &Rectangle) -> Resolved {
     if let (Some(color), Fill::Color(_)) = (animated.fill_color, &resolved.fill) {
         resolved.fill = Fill::Color(color);
     }
+
+    some_focus(&mut resolved);
 
     resolved
 }

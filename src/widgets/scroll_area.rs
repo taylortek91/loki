@@ -52,6 +52,18 @@ impl ScrollArea {
         offsets::get(id)
     }
 
+    /// moves the area with this name to an absolute scroll offset (clamped
+    /// against its content when drawn), e.g. to reset a search result list or
+    /// follow a keyboard selection.
+    pub fn set_offset(id: &'static str, offset: f32) {
+        offsets::set(id, offset.max(0.0));
+    }
+
+    /// scrolls the area with this name by a relative number of pixels.
+    pub fn scroll_by(id: &'static str, delta: f32) {
+        offsets::set(id, (offsets::get(id) + delta).max(0.0));
+    }
+
     // how far the child can move up before its bottom edge meets the area's
     fn farthest(&self, area: Area) -> f32 {
         let content = self.child.height().resolve(area.height);
@@ -103,5 +115,17 @@ mod tests {
         offsets::set("read-by-name", 42.0);
 
         assert_eq!(ScrollArea::offset("read-by-name"), 42.0);
+    }
+
+    #[test]
+    fn offsets_can_be_set_and_scrolled_programmatically() {
+        ScrollArea::set_offset("set-by-name", 120.0);
+        assert_eq!(ScrollArea::offset("set-by-name"), 120.0);
+        ScrollArea::scroll_by("set-by-name", 30.0);
+        assert_eq!(ScrollArea::offset("set-by-name"), 150.0);
+        ScrollArea::scroll_by("set-by-name", -500.0);
+        assert_eq!(ScrollArea::offset("set-by-name"), 0.0);
+        ScrollArea::set_offset("set-by-name", -5.0);
+        assert_eq!(ScrollArea::offset("set-by-name"), 0.0);
     }
 }

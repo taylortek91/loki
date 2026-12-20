@@ -36,6 +36,9 @@ pub enum Key {
 
     Tab,
 
+    /// Shift+Tab: moves keyboard focus to the previous control.
+    BackTab,
+
     Backspace,
 
     Space,

@@ -5,7 +5,7 @@ use crate::Widget;
 use crate::animation::moving;
 use crate::changes;
 use crate::graphics::{Area, Renderer, Transform};
-use crate::input::Target;
+use crate::input::{Target, focus};
 use crate::scale::ScaleFactor;
 
 // one window's frame: what the gpu draws, and where the widgets take the pointer
@@ -66,7 +66,9 @@ pub fn build(
 
     let mut targets = Vec::new();
 
+    let window = focus::drawing();
     root.draw_and_collect_targets(&mut renderer, area, &mut targets);
+    focus::set_order(window, &targets);
 
     let reads = changes::take_read();
 

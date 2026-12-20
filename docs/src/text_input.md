@@ -118,7 +118,8 @@ While an input has focus:
 - Letters, `Space`, `Backspace`, `Left`, `Right`, `Home`, and `End` edit the text.
 - `Enter` calls `on_submit`.
 - `Escape` takes focus away, and then also reaches the window's `on_key`.
-- `Up`, `Down`, and `Tab` skip the input and go straight to the window's `on_key`, so a list under a search box can be moved through with the arrow keys.
+- `Up`, `Down`, `Tab`, and `BackTab` skip the input and go straight to the window's `on_key`, so a list under a search box can be moved through with the arrow keys.
+- `.focusable()` puts the input in the window's Tab/Shift+Tab order (see Input), and `TextInput::is_focused(id)` reports whether it currently owns focus.
 
 Holding a key down doesn't repeat it yet.
 

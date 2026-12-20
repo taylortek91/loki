@@ -93,3 +93,24 @@ pub fn window_size(window: &Window) -> (f32, f32) {
 pub fn window_title(window: &Window) -> &str {
     &window.title
 }
+
+/// Route a key to the focused widget / Tab order for the synthetic window 0
+/// (after building a frame with `window_frame` or `layer_frame`).
+pub fn focus_key(key: crate::Key) -> bool {
+    crate::input::focus::key(0, key)
+}
+
+/// Route a key to the built-in `TextInput` focus of the synthetic window 0.
+pub fn text_key(key: crate::Key) -> bool {
+    crate::input::focus::send(0, key)
+}
+
+/// The id of the focused custom widget in the synthetic window 0.
+pub fn focused_widget() -> Option<String> {
+    crate::input::focus::focused_widget(0)
+}
+
+/// Whether a text input with this id currently has focus.
+pub fn text_input_focused(id: &str) -> bool {
+    crate::input::focus::text_focused(id)
+}

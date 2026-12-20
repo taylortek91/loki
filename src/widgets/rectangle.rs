@@ -6,12 +6,13 @@ mod targets;
 mod transform;
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::Duration;
 
 use crate::graphics::{Color, Gradient, VALUE_ROWS};
 use crate::input::Handlers;
 use crate::widgets::shape::Shape;
-use crate::{Align, Easing, Edges, Fill, Padding, Shadow, Size};
+use crate::{Align, Easing, Edges, Fill, Key, Padding, Shadow, Size};
 
 use super::Widget;
 
@@ -66,6 +67,11 @@ pub struct Rectangle {
     pub(crate) translate_x: f32,
     pub(crate) translate_y: f32,
 
+    // keyboard focus: tab stop, optional key handler and focus ring
+    pub(crate) focusable: bool,
+    pub(crate) on_focus_key: Option<crate::input::focus::FocusKeyHandler>,
+    pub(crate) focus_border: Option<(f32, Color)>,
+
     // clicks, hovers and scrolls
     pub(crate) handlers: Handlers,
 
@@ -119,6 +125,10 @@ impl Rectangle {
             scale: 1.0,
             translate_x: 0.0,
             translate_y: 0.0,
+
+            focusable: false,
+            on_focus_key: None,
+            focus_border: None,
 
             handlers: Handlers::default(),
 
@@ -296,6 +306,31 @@ impl Rectangle {
     /// names this rectangle so hover/pressed styling can be tracked across frames
     pub fn id(mut self, id: impl Into<String>) -> Self {
         self.interaction.id = Some(id.into());
+
+        self
+    }
+
+    /// makes this rectangle a keyboard focus stop (requires an `id`).
+    /// Tab/Shift+Tab move through focusable rectangles and text inputs in tree
+    /// order; Enter and Space run its click handler.
+    pub fn focusable(mut self) -> Self {
+        self.focusable = true;
+
+        self
+    }
+
+    /// handles keys while this rectangle has keyboard focus; return true when
+    /// the key was used (arrows on a slider, for example). Enter/Space still
+    /// activate the click handler when the key is not consumed here.
+    pub fn on_focus_key(mut self, handler: impl Fn(Key) -> bool + 'static) -> Self {
+        self.on_focus_key = Some(Rc::new(handler));
+
+        self
+    }
+
+    /// draws this border (and thickness) while the rectangle has focus.
+    pub fn focus_border(mut self, thickness: f32, color: impl Into<Color>) -> Self {
+        self.focus_border = Some((thickness, color.into()));
 
         self
     }

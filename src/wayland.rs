@@ -36,7 +36,7 @@ use smithay_client_toolkit::{
     reexports::{calloop::EventLoop, calloop_wayland_source::WaylandSource},
     registry::{ProvidesRegistryState, RegistryState},
     registry_handlers,
-    seat::{SeatState, pointer::ThemedPointer},
+    seat::{keyboard::Modifiers, SeatState, pointer::ThemedPointer},
     session_lock::{SessionLock, SessionLockState},
     shell::{wlr_layer::LayerShell, xdg::XdgShell},
     shm::{Shm, ShmHandler},
@@ -66,6 +66,9 @@ struct WaylandState {
 
     // keys do not say which window they are for, so the window that has focus is kept
     keyboard_focus: Option<WlSurface>,
+
+    // modifier state of the keyboard, updated before each key event
+    modifiers: Modifiers,
 
     registry: RegistryState,
     output: OutputState,
@@ -177,6 +180,7 @@ impl WaylandApp {
             scale_factor,
 
             keyboard_focus: None,
+            modifiers: Modifiers::default(),
 
             registry: RegistryState::new(&globals),
             output: OutputState::new(&globals, &qh),

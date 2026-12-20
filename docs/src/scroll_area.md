@@ -60,6 +60,10 @@ Rectangle::new()
     .child(ScrollArea::new("items", Column::new(rows)))
 ```
 
+## Moving it yourself
+
+`ScrollArea::offset("items")` reads the current position; `ScrollArea::set_offset("items", 120.0)` jumps there and `ScrollArea::scroll_by("items", -40.0)` moves relative to it. Use these to reset a list when a search query changes, keep a keyboard-selected row in view, or wire your own scrollbar.
+
 ## Rows that take input
 
 Rows inside a scroll area take clicks like anywhere else. Rows scrolled out of view can't be clicked.

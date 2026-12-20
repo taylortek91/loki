@@ -36,8 +36,9 @@ impl KeyboardHandler for WaylandState {
     ) {
         self.keyboard_focus = None;
 
-        // keys stop arriving, so no text input can stay focused
-        focus::clear();
+        // keys stop arriving, so no text input or focused widget stays active
+        let window = surface.id().protocol_id();
+        focus::clear_window(window);
 
         self.request_frame_on(surface);
     }
@@ -55,7 +56,7 @@ impl KeyboardHandler for WaylandState {
         };
 
         let window = surface.id().protocol_id();
-        let key = to_key(&event);
+        let key = to_key(&event, &self.modifiers);
 
         /*
          * the key belongs to this window, so handlers find the widget state kept
@@ -63,6 +64,15 @@ impl KeyboardHandler for WaylandState {
          */
         let before = focus::drawing();
         focus::start_drawing(window);
+
+        // Tab moves widget/text focus; focused widgets take their own keys
+        if focus::key(window, key) {
+            focus::start_drawing(before);
+
+            self.request_frame_on(&surface);
+
+            return;
+        }
 
         // a focused text input takes the key before the window's on_key sees it
         if focus::send(window, key) {
@@ -120,17 +130,21 @@ impl KeyboardHandler for WaylandState {
         _: &QueueHandle<Self>,
         _: &WlKeyboard,
         _: u32,
-        _: Modifiers,
+        modifiers: Modifiers,
         _: RawModifiers,
         _: u32,
     ) {
+        self.modifiers = modifiers;
     }
 }
 
-fn to_key(event: &KeyEvent) -> Key {
+fn to_key(event: &KeyEvent, modifiers: &Modifiers) -> Key {
     match event.keysym {
         Keysym::Return | Keysym::KP_Enter => Key::Enter,
         Keysym::Escape => Key::Escape,
+        Keysym::Tab | Keysym::ISO_Left_Tab if modifiers.shift || event.keysym == Keysym::ISO_Left_Tab => {
+            Key::BackTab
+        }
         Keysym::Tab => Key::Tab,
         Keysym::BackSpace => Key::Backspace,
         Keysym::space => Key::Space,
@@ -163,4 +177,24 @@ fn character(event: &KeyEvent) -> Key {
     }
 
     Key::Character(letter)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event(keysym: Keysym) -> KeyEvent {
+        KeyEvent { keysym, utf8: None, time: 0, raw_code: 0 }
+    }
+
+    #[test]
+    fn shift_tab_maps_to_backtab() {
+        let shift = Modifiers {
+            shift: true,
+            ..Modifiers::default()
+        };
+        assert_eq!(to_key(&event(Keysym::Tab), &shift), Key::BackTab);
+        assert_eq!(to_key(&event(Keysym::ISO_Left_Tab), &Modifiers::default()), Key::BackTab);
+        assert_eq!(to_key(&event(Keysym::Tab), &Modifiers::default()), Key::Tab);
+    }
 }

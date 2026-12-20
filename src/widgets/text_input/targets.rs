@@ -13,6 +13,10 @@ pub fn collect_targets(text_input: &TextInput, area: Area, targets: &mut Vec<Tar
     // clicks come after drawing, so the window is noted now
     let window = focus::drawing();
 
+    let focus_entry = text_input
+        .focusable
+        .then(|| focus::Entry::text(id.clone(), on_key.clone()));
+
     // the handler holds this redraw's on_change and on_submit, so a focused input takes the new one
     if focus::has(&id) || text_input.focused {
         focus::set(window, id.clone(), on_key.clone());
@@ -28,7 +32,9 @@ pub fn collect_targets(text_input: &TextInput, area: Area, targets: &mut Vec<Tar
         ..Handlers::default()
     };
 
-    targets.push(Target::new(area, handlers));
+    let mut target = Target::new(area, handlers);
+    target.focus = focus_entry;
+    targets.push(target);
 }
 
 fn key_handler(text_input: &TextInput) -> KeyHandler {

@@ -197,16 +197,37 @@ fn key_pressed(key: Key) {
 `Key` is one of:
 
 - `Character(char)`: a key that types something, already shifted, like `Character('A')`
-- `Enter`, `Escape`, `Tab`, `Backspace`, `Space`
+- `Enter`, `Escape`, `Tab`, `BackTab` (Shift+Tab), `Backspace`, `Space`
 - `Up`, `Down`, `Left`, `Right`, `Home`, `End`
+- `BackTab`: Shift+Tab
 - `Other`: any key Amane has no name for yet
+
+### Focusable widgets
+
+Make a `Rectangle` a Tab stop with `.focusable()` (give it an `.id(...)` first). Focusable rectangles and `.focusable()` text inputs share a focus order in tree order. `Tab`/`BackTab` move through visible stops (clipped-out items inside a `ScrollArea` are skipped), `Enter`/`Space` run a focused rectangle's `on_click` handler, and `.focus_border(thickness, color)` draws a focus ring while it is focused.
+
+```rust
+Rectangle::new()
+    .width(120.0)
+    .height(30.0)
+    .id("save")
+    .focusable()
+    .focus_border(2.0, "#89b4fa")
+    .on_click(|_| save())
+    .on_focus_key(|key| match key {
+        Key::Left | Key::Right => { /* adjust a value */ true }
+        _ => false,
+    })
+```
+
+Return `true` from `on_focus_key` to consume a key; unhandled keys still fall through to the window's `on_key`. Clicking a focusable widget gives it focus, and clicking a text input clears widget focus.
 
 ### When a text input has focus
 
 A focused `TextInput` takes keys before the window does, because typing should type:
 
 - Letters, `Space`, `Backspace`, `Enter`, `Left`, `Right`, `Home`, and `End` go to the input only.
-- `Up`, `Down`, `Tab`, and `Other` skip the input and go to the window's `on_key`. That's how arrow keys can move through a list while you type in a search box.
+- `Up`, `Down`, `Tab`, `BackTab`, and `Other` skip the input and go to the window's `on_key`. That's how arrow keys can move through a list while you type in a search box.
 - `Escape` takes focus away from the input, and then also goes to the window, which may want to close.
 
 ## Terms

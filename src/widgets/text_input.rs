@@ -33,6 +33,9 @@ pub struct TextInput {
     // takes the keyboard as soon as it is drawn, without a click
     focused: bool,
 
+    // included in Tab focus order
+    focusable: bool,
+
     on_change: Option<TextHandler>,
     on_submit: Option<TextHandler>,
 }
@@ -48,6 +51,7 @@ impl TextInput {
             width: Size::Parent,
             password: false,
             focused: false,
+            focusable: false,
             on_change: None,
             on_submit: None,
         }
@@ -93,6 +97,18 @@ impl TextInput {
         self.focused = true;
 
         self
+    }
+
+    /// includes this input in the window's Tab/Shift+Tab focus order.
+    pub fn focusable(mut self) -> Self {
+        self.focusable = true;
+
+        self
+    }
+
+    /// true while this input owns keyboard focus.
+    pub fn is_focused(id: &str) -> bool {
+        focus::text_focused(id)
     }
 
     /// replaces what the input holds, with the cursor at the end

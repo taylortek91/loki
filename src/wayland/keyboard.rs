@@ -65,6 +65,19 @@ impl KeyboardHandler for WaylandState {
         let before = focus::drawing();
         focus::start_drawing(window);
 
+        // a window may intercept keys before focused widgets and text inputs see them
+        let intercepted = self
+            .window(&surface)
+            .and_then(|open| open.on_key_before.clone())
+            .is_some_and(|handler| handler(key));
+        if intercepted {
+            focus::start_drawing(before);
+
+            self.request_frame_on(&surface);
+
+            return;
+        }
+
         // Tab moves widget/text focus; focused widgets take their own keys
         if focus::key(window, key) {
             focus::start_drawing(before);

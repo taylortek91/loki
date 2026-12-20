@@ -105,6 +105,27 @@ pub fn text_key(key: crate::Key) -> bool {
     crate::input::focus::send(0, key)
 }
 
+/// Route a key the way a focused window does: the pre-input filter first,
+/// then widget/Tab focus, then the focused text input, then the window's on_key.
+pub fn layer_key_full(window: &LayerWindow, key: crate::Key) -> bool {
+    if let Some(filter) = &window.on_key_before
+        && filter(key)
+    {
+        return true;
+    }
+    if crate::input::focus::key(0, key) {
+        return true;
+    }
+    if crate::input::focus::send(0, key) {
+        return true;
+    }
+    if let Some(handler) = &window.on_key {
+        handler(key);
+        return true;
+    }
+    false
+}
+
 /// The id of the focused custom widget in the synthetic window 0.
 pub fn focused_widget() -> Option<String> {
     crate::input::focus::focused_widget(0)

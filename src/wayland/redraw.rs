@@ -36,7 +36,7 @@ impl OpenWindow {
             return;
         }
 
-        let (root, on_key) = content.into_parts();
+        let (root, on_key, on_key_before) = content.into_parts();
 
         // a window without a child has nothing to show, which is a mistake but not a crash
         let Some(root) = root else {
@@ -73,6 +73,7 @@ impl OpenWindow {
         }
 
         self.on_key = on_key;
+        self.on_key_before = on_key_before;
 
         /*
          * an animation that has not arrived yet needs the next frame too; asking

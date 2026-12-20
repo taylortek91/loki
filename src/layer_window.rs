@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use crate::input::KeyHandler;
+use crate::input::{KeyFilter, KeyHandler};
 use crate::{Full, Key, Widget};
 
 /// a surface on one of the compositor's layers, like a bar or a launcher.
@@ -32,6 +32,8 @@ pub struct LayerWindow {
     pub(crate) root: Option<Box<dyn Widget>>,
 
     pub(crate) on_key: Option<KeyHandler>,
+
+    pub(crate) on_key_before: Option<KeyFilter>,
 }
 
 /// the start of making a window: it needs a width next.
@@ -283,6 +285,13 @@ impl LayerWindow {
         self
     }
 
+    /// runs on every key before focused widgets and text inputs; return true to consume it.
+    pub fn on_key_before(mut self, handler: impl Fn(Key) -> bool + 'static) -> Self {
+        self.on_key_before = Some(Rc::new(handler));
+
+        self
+    }
+
     /// what it shows.
     pub fn child(mut self, child: impl Widget + 'static) -> Self {
         self.root = Some(Box::new(child));
@@ -324,6 +333,8 @@ impl LayerWindowNeedsHeight {
             root: None,
 
             on_key: None,
+
+            on_key_before: None,
         }
     }
 }

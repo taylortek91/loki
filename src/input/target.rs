@@ -13,6 +13,8 @@ pub type ClickHandler = Rc<dyn Fn(Button)>;
 pub type HoverHandler = Rc<dyn Fn(bool)>;
 pub type ScrollHandler = Rc<dyn Fn(Scroll)>;
 pub type KeyHandler = Rc<dyn Fn(Key)>;
+// runs before focused widgets and text inputs; true consumes the key
+pub type KeyFilter = Rc<dyn Fn(Key) -> bool>;
 pub type PointHandler = Rc<dyn Fn(Point)>;
 pub type DropHandler = Rc<dyn Fn(Vec<PathBuf>)>;
 

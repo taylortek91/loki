@@ -8,7 +8,7 @@ mod target;
 
 pub use drag::Drag;
 pub use pointer::Pointer;
-pub use target::{Handlers, KeyHandler, Target, clip};
+pub use target::{Handlers, KeyFilter, KeyHandler, Target, clip};
 
 /// a mouse button.
 #[allow(missing_docs)] // the names say what they are, Middle is the odd one

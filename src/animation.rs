@@ -149,7 +149,7 @@ impl Easing {
  */
 /// asks for one more frame; call it while something you move yourself has not arrived.
 pub fn request_frame() {
-    moving::set();
+    moving::request();
 }
 
 fn blend_channel(from: u8, to: u8, amount: f32) -> u8 {
@@ -162,17 +162,30 @@ fn blend_channel(from: u8, to: u8, amount: f32) -> u8 {
 }
 
 pub mod moving {
+    use std::cell::Cell;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    // set by any animation the view read that has not arrived yet
-    static MOVING: AtomicBool = AtomicBool::new(false);
+    // set by an animation or shader drawn on this thread that has not arrived yet
+    thread_local! {
+        static LOCAL: Cell<bool> = const { Cell::new(false) };
+    }
+
+    // set when request_frame is called from any thread; picked up on the next draw
+    static GLOBAL: AtomicBool = AtomicBool::new(false);
 
     pub fn set() {
-        MOVING.store(true, Ordering::Relaxed);
+        LOCAL.with(|moving| moving.set(true));
+    }
+
+    // called from any thread (e.g. an input handler) asking for one more frame
+    pub fn request() {
+        GLOBAL.store(true, Ordering::Relaxed);
     }
 
     // asked once after each view, so the flag only ever describes that view
     pub fn take() -> bool {
-        MOVING.swap(false, Ordering::Relaxed)
+        let local = LOCAL.with(|moving| moving.replace(false));
+        let global = GLOBAL.swap(false, Ordering::Relaxed);
+        local || global
     }
 }

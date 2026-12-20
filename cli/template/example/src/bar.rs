@@ -1,6 +1,6 @@
 mod left;
 
-use amane::{Full, Layer, LayerWindow, Monitor, Parent, Rectangle, Vertical, Zone};
+use loki::{Full, Layer, LayerWindow, Monitor, Parent, Rectangle, Vertical, Zone};
 
 pub fn view(monitor: &Monitor) -> LayerWindow {
     LayerWindow::new()

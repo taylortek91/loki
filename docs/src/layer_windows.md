@@ -7,7 +7,7 @@ This page covers each of those settings.
 ## A bar
 
 ```rust
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Vertical, Zone};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Vertical, Zone};
 
 fn main() {
     App::new().window(view).run();
@@ -35,7 +35,7 @@ The compositor (niri, Hyprland, Sway) owns the screen. A `LayerWindow` is a requ
 - `layer` picks how high in the stack it is.
 - `space` picks whether other windows have to stay out of its way.
 
-The view runs again on every change, and Amane compares the new settings with the old ones. When one changed, Amane sends only that change to the compositor. So you can move, resize, or hide a window just by returning different settings from the view.
+The view runs again on every change, and Loki compares the new settings with the old ones. When one changed, Loki sends only that change to the compositor. So you can move, resize, or hide a window just by returning different settings from the view.
 
 ## Size
 
@@ -139,7 +139,7 @@ By default, the whole window takes the mouse. To let clicks reach the windows un
 .namespace("bar")
 ```
 
-The namespace is a name the compositor can match window rules on, like niri's `layer-rule`. It defaults to `"amane"`. It's only read when the window opens, so changing it later does nothing.
+The namespace is a name the compositor can match window rules on, like niri's `layer-rule`. It defaults to `"loki"`. It's only read when the window opens, so changing it later does nothing.
 
 ## Terms
 

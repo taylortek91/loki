@@ -1,6 +1,6 @@
 use std::env;
 
-use amane::{
+use loki::{
     App, Center, Color, Full, Layer, LayerWindow, Palette, Parent, Rectangle, Row, Service, Text,
     Vertical, Widget,
 };

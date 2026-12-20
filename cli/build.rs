@@ -32,7 +32,7 @@ fn main() {
     }
 }
 
-// include_bytes copies the file into the amane binary when it is compiled
+// include_bytes copies the file into the loki binary when it is compiled
 fn entry(library: &Path, file: &str) -> String {
     let path = library.join(file);
 

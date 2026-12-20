@@ -4,7 +4,7 @@ A shader is a small program that runs on the GPU and works out the color of ever
 
 ## An animated shader
 
-`~/.config/amane/waves.wgsl`:
+`~/.config/loki/waves.wgsl`:
 
 ```wgsl
 @fragment
@@ -18,7 +18,7 @@ fn main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 `main.rs`:
 
 ```rust
-use amane::{App, LayerWindow, Rectangle};
+use loki::{App, LayerWindow, Rectangle};
 
 fn main() {
     App::new().window(view).run();
@@ -30,7 +30,7 @@ fn view() -> LayerWindow {
             .width(200.0)
             .height(200.0)
             .radius(24.0)
-            .shader("/home/you/.config/amane/waves.wgsl"),
+            .shader("/home/you/.config/loki/waves.wgsl"),
     )
 }
 ```
@@ -39,7 +39,7 @@ The rectangle shows moving colored waves, cut to its rounded corners.
 
 ## Shader inputs
 
-The GPU runs `main` once for every pixel of the rectangle, all at the same time. Each run gets that pixel's position and returns its color. Amane gives every shader these inputs:
+The GPU runs `main` once for every pixel of the rectangle, all at the same time. Each run gets that pixel's position and returns its color. Loki gives every shader these inputs:
 
 | Input | Type | Meaning |
 |---|---|---|
@@ -54,7 +54,7 @@ The shader is drawn over the rectangle's fill, inside its shape. The rectangle's
 
 ## Animated shaders and frames
 
-Amane checks whether your shader's source mentions the word `time`. If it does, the window draws a new frame continuously while the shader is on screen, so the animation runs. If it doesn't, the shader is drawn once, and only redrawn when something else changes.
+Loki checks whether your shader's source mentions the word `time`. If it does, the window draws a new frame continuously while the shader is on screen, so the animation runs. If it doesn't, the shader is drawn once, and only redrawn when something else changes.
 
 Any `time` counts, even in a comment. Leave the word out of shaders that don't animate, so they don't keep your GPU busy.
 
@@ -66,7 +66,7 @@ Any `time` counts, even in a comment. Leave the word out of shaders that don't a
 Rectangle::new()
     .width(420.0)
     .height(200.0)
-    .shader("/home/you/.config/amane/spots.wgsl")
+    .shader("/home/you/.config/loki/spots.wgsl")
     .shader_values(vec![[2.0, 0.0, 0.0, 0.0], [60.0, 100.0, 30.0, 0.0], [200.0, 80.0, 50.0, 0.0]])
 ```
 
@@ -96,7 +96,7 @@ The values come from the view, so they can come from a Service or an Animation, 
 
 ## GLSL
 
-Files ending in `.glsl` or `.frag` are read as GLSL. Amane adds the `#version` line and the inputs for you. Write the result to `color`:
+Files ending in `.glsl` or `.frag` are read as GLSL. Loki adds the `#version` line and the inputs for you. Write the result to `color`:
 
 ```glsl
 void main() {
@@ -116,6 +116,6 @@ Any other extension is read as WGSL.
 ## Limitations
 
 - **The entry point must be called `main`.**
-- **A missing shader file stops the shell.** A shader is loaded when it's first drawn, and if the file can't be read, the shell exits with an error. A shader that doesn't compile doesn't stop the shell. It prints `amane: gpu error: ...` to the terminal instead, and the effect won't draw correctly. Test new shaders with `amane dev`, where you can see that output.
-- **A shader file is read once.** Editing it while the shell runs doesn't change it. `amane dev` doesn't watch shader files either, unless they're inside `src/`, so restart the shell to see changes.
+- **A missing shader file stops the shell.** A shader is loaded when it's first drawn, and if the file can't be read, the shell exits with an error. A shader that doesn't compile doesn't stop the shell. It prints `loki: gpu error: ...` to the terminal instead, and the effect won't draw correctly. Test new shaders with `loki dev`, where you can see that output.
+- **A shader file is read once.** Editing it while the shell runs doesn't change it. `loki dev` doesn't watch shader files either, unless they're inside `src/`, so restart the shell to see changes.
 - Use absolute paths, for the same reason as [images](images.md).

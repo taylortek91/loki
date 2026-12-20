@@ -1,7 +1,7 @@
 use std::process;
 use std::time::Duration;
 
-use amane::{
+use loki::{
     App, Color, Column, Key, Keyboard, LayerWindow, Rectangle, Service, Text, TextInput, Widget,
 };
 

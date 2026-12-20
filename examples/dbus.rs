@@ -1,6 +1,4 @@
-use amane::{
-    App, Bus, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical,
-};
+use loki::{App, Bus, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
 
 const NETWORK_MANAGER: &str = "/org/freedesktop/NetworkManager";
 

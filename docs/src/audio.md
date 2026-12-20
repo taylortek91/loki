@@ -9,7 +9,7 @@ It doesn't poll. The sound server announces every change, so the bar updates as 
 Scroll to change the volume, click to mute:
 
 ```rust
-use amane::{App, Audio, Button, LayerWindow, Parent, Rectangle, Scroll, Service, Text};
+use loki::{App, Audio, Button, LayerWindow, Parent, Rectangle, Scroll, Service, Text};
 
 fn main() {
     App::new().window(view).run();
@@ -84,7 +84,7 @@ Each `AudioApp` has:
 Electron apps like Discord and Teams all call themselves "Chromium". `AudioApp` keeps them apart by the process playing the sound, and `process()` gives it, so you can look up which app it really is.
 
 ```rust
-use amane::{App, Audio, AudioApp, Column, LayerWindow, Rectangle, Service, Text, Widget};
+use loki::{App, Audio, AudioApp, Column, LayerWindow, Rectangle, Service, Text, Widget};
 
 fn main() {
     App::new().window(view).run();

@@ -1,4 +1,4 @@
-use amane::{App, Color, InputArea, LayerWindow, Parent, Rectangle, Row, children};
+use loki::{App, Color, InputArea, LayerWindow, Parent, Rectangle, Row, children};
 
 fn main() {
     App::new().window(view).window(overlay).run();

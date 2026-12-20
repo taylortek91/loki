@@ -7,7 +7,7 @@ It polls every 2 seconds.
 ## A device list
 
 ```rust
-use amane::{App, Bluetooth, BluetoothDevice, Column, LayerWindow, Parent, Rectangle, Service, Text, Widget};
+use loki::{App, Bluetooth, BluetoothDevice, Column, LayerWindow, Parent, Rectangle, Service, Text, Widget};
 
 fn main() {
     Bluetooth::start_scan();
@@ -91,4 +91,4 @@ Each `BluetoothDevice` has:
 
 All of them run on a background thread and return right away. The result shows up in the next poll.
 
-`pair` only works for devices that pair without a code, like headphones, mice, and most speakers. Devices that ask you to confirm or type a code, like phones and some keyboards, can't be paired from Amane yet. Pair those once with `bluetoothctl`, and then `connect` works.
+`pair` only works for devices that pair without a code, like headphones, mice, and most speakers. Devices that ask you to confirm or type a code, like phones and some keyboards, can't be paired from Loki yet. Pair those once with `bluetoothctl`, and then `connect` works.

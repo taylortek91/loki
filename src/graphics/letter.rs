@@ -36,7 +36,7 @@ pub fn rasterize(font: FontRef<'static>, id: u16, size: f32) -> Option<Letter> {
             return None;
         }
 
-        // swash counts top upward from the baseline, amane counts it downward
+        // swash counts top upward from the baseline, loki counts it downward
         Some(Letter {
             width: placement.width,
             height: placement.height,

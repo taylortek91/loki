@@ -7,7 +7,7 @@ A shell is rarely one window. This page covers several layer windows, one window
 Call `.window` once for each window:
 
 ```rust
-use amane::{App, Full, Horizontal, LayerWindow, Parent, Rectangle, Vertical};
+use loki::{App, Full, Horizontal, LayerWindow, Parent, Rectangle, Vertical};
 
 fn main() {
     App::new().window(bar).window(corner).run();
@@ -38,7 +38,7 @@ Each window has its own view, and each one only redraws for the Services its own
 A bar should be on every monitor, including ones you plug in later:
 
 ```rust
-use amane::{App, Color, Full, Layer, LayerWindow, Monitor, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Monitor, Parent, Rectangle, Text, Vertical};
 
 fn main() {
     App::new().window_per_monitor(bar).run();
@@ -62,7 +62,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
 }
 ```
 
-The view takes a `&Monitor`, with the monitor's `name` (like `"DP-1"`), `width`, and `height`. Its dimensions use the same units as widgets, accounting for both the compositor's scale and [the app's scale factor](scaling.md). Amane opens one window for each monitor when it starts, opens a new one when a monitor is plugged in, and closes it when the monitor is unplugged.
+The view takes a `&Monitor`, with the monitor's `name` (like `"DP-1"`), `width`, and `height`. Its dimensions use the same units as widgets, accounting for both the compositor's scale and [the app's scale factor](scaling.md). Loki opens one window for each monitor when it starts, opens a new one when a monitor is plugged in, and closes it when the monitor is unplugged.
 
 Use the monitor to show different things on different screens:
 
@@ -77,7 +77,7 @@ if monitor.name == "eDP-1" {
 A normal window is a regular app window, with a title bar, that the compositor places and tiles like any other app. Use one for a settings panel, or anything you'd want to move around:
 
 ```rust
-use amane::{App, Center, Color, Parent, Rectangle, Text, Window};
+use loki::{App, Center, Color, Parent, Rectangle, Text, Window};
 
 fn main() {
     App::new().normal_window("settings", settings).run();
@@ -85,7 +85,7 @@ fn main() {
 
 fn settings() -> Window {
     Window::new()
-        .title("amane settings")
+        .title("loki settings")
         .size(480.0, 320.0)
         .resizable(true)
         .child(
@@ -99,7 +99,7 @@ fn settings() -> Window {
 }
 ```
 
-- `title` defaults to `"amane"`.
+- `title` defaults to `"loki"`.
 - `size` is the size it opens at, 640 by 480 by default. The compositor may give it another size, and a tiling compositor usually does.
 - `resizable` lets the user resize it. It's `false` by default.
 - `on_key` works the same as on a layer window. A normal window gets keyboard focus like any app, so it needs no `Keyboard` setting.
@@ -111,7 +111,7 @@ The name, `"settings"` here, tells windows apart. It's used to close the window 
 Windows given to `App` open when the shell starts. To open one later, for example from a button, call `open_window` with a name and a view:
 
 ```rust
-use amane::{App, Full, LayerWindow, Parent, Pointer, Rectangle, Window, close_window, open_window};
+use loki::{App, Full, LayerWindow, Parent, Pointer, Rectangle, Window, close_window, open_window};
 
 fn main() {
     App::new().window(bar).run();

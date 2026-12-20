@@ -21,7 +21,7 @@ impl Fixture {
     fn new(mode: &str) -> Self {
         let serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let directory = std::env::temp_dir().join(format!(
-            "amane-pam-{}-{}",
+            "loki-pam-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed),
         ));
@@ -52,14 +52,14 @@ impl Fixture {
     }
 
     fn config(&self) -> PamConfig {
-        PamConfig::new("amane-test").config_directory(&self.directory)
+        PamConfig::new("loki-test").config_directory(&self.directory)
     }
 
     fn policy(&self, mode: &str) {
         let module = self.directory.join("module.so");
         let release = self.directory.join("release");
         fs::write(
-            self.directory.join("amane-test"),
+            self.directory.join("loki-test"),
             format!(
                 "auth required {} {mode} {}\naccount required {} {mode}\n",
                 module.display(),
@@ -115,7 +115,7 @@ fn complete() -> PamResult {
 #[test]
 fn each_prompt_gets_its_own_response_and_messages_are_preserved() {
     let fixture = Fixture::new("interactive");
-    Pam::start(fixture.config().user("amane-test-user")).expect("start authentication");
+    Pam::start(fixture.config().user("loki-test-user")).expect("start authentication");
     let password = prompt("Password:");
     assert_eq!(
         Pam::read().prompt().unwrap().kind(),
@@ -303,7 +303,7 @@ fn password_convenience_answers_prompts_without_ui_input() {
 #[test]
 fn configured_user_reaches_the_pam_module() {
     let fixture = Fixture::new("check-user");
-    Pam::start(fixture.config().user("amane-test-user")).expect("start chosen user");
+    Pam::start(fixture.config().user("loki-test-user")).expect("start chosen user");
     assert_eq!(complete(), PamResult::Success);
     Pam::start(fixture.config().user("other-test-user")).expect("start another user");
     assert!(matches!(complete(), PamResult::Rejected(_)));

@@ -2,7 +2,7 @@
 #![cfg_attr(feature = "testing", allow(missing_docs))]
 
 //! a library for building Wayland desktop shells: bars, panels, launchers and
-//! lock screens, written as plain Rust and run by the `amane` command.
+//! lock screens, written as plain Rust and run by the `loki` command.
 
 #[cfg(target_env = "gnu")] // skip glibc tuning if there is no glibc
 mod allocator;

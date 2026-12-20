@@ -1,6 +1,6 @@
 #![allow(missing_docs)]
 
-//! Test helpers for crates that build their UI on amane.
+//! Test helpers for crates that build their UI on loki.
 //!
 //! Enable the `testing` feature and use these to build a window's frame and
 //! drive it with a synthetic pointer without a compositor.

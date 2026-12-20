@@ -33,7 +33,7 @@ fn listen() -> UnixListener {
 
     // a socket that still answers belongs to another running shell
     if UnixStream::connect(&path).is_ok() {
-        panic!("failed to listen: amane is already running");
+        panic!("failed to listen: loki is already running");
     }
 
     // what is left is a leftover file from a shell that did not exit cleanly

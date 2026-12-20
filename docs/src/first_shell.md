@@ -5,29 +5,29 @@ This page gets a bar on your screen, then changes it while it runs.
 ## 1. Create the config
 
 ```sh
-amane new
+loki new
 ```
 
-It asks where the shell should go. Press Enter to use the default, `~/.config/amane` (or `$XDG_CONFIG_HOME/amane`). This page assumes the default. It creates `src/main.rs` there with a small bar in it. If the file already exists, `new` stops and leaves it alone.
+It asks where the shell should go. Press Enter to use the default, `~/.config/loki` (or `$XDG_CONFIG_HOME/loki`). This page assumes the default. It creates `src/main.rs` there with a small bar in it. If the file already exists, `new` stops and leaves it alone.
 
 ## 2. Start it in dev mode
 
 ```sh
-amane dev
+loki dev
 ```
 
-The first build takes a few minutes, because it compiles Amane and all its dependencies. After that, the bar appears at the top of your screen.
+The first build takes a few minutes, because it compiles Loki and all its dependencies. After that, the bar appears at the top of your screen.
 
-Leave `amane dev` running. Every time you save `main.rs`, it rebuilds and restarts the bar. If a build fails, the old bar stays on screen while you fix the error.
+Leave `loki dev` running. Every time you save `main.rs`, it rebuilds and restarts the bar. If a build fails, the old bar stays on screen while you fix the error.
 
-Only one Amane shell can run at a time. If your shell is already running from `amane run`, stop it before starting `amane dev`.
+Only one Loki shell can run at a time. If your shell is already running from `loki run`, stop it before starting `loki dev`.
 
 ## 3. Read the file
 
-Open `~/.config/amane/src/main.rs`:
+Open `~/.config/loki/src/main.rs`:
 
 ```rust
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
 
 fn main() {
     App::new().window(view).run();
@@ -44,16 +44,16 @@ fn view() -> LayerWindow {
                 .width(Parent)
                 .height(Parent)
                 .fill(Color::BLUE)
-                .child(Text::new("hello from amane").size(20.0).color(Color::WHITE)),
+                .child(Text::new("hello from loki").size(20.0).color(Color::WHITE)),
         )
 }
 ```
 
 Top to bottom:
 
-- `use amane::{...}` brings in every name the file uses.
+- `use loki::{...}` brings in every name the file uses.
 - `main` builds an `App`, gives it one window, and runs it. `run()` never returns while the shell is open.
-- `.window(view)` passes the function `view` itself, without calling it. Amane calls it whenever the window needs to be drawn.
+- `.window(view)` passes the function `view` itself, without calling it. Loki calls it whenever the window needs to be drawn.
 - `view` describes the window:
   - `.width(Full)` makes it as wide as the monitor.
   - `.height(30.0)` makes it 30 pixels tall.
@@ -64,10 +64,10 @@ Top to bottom:
 
 ## 4. Change it
 
-With `amane dev` still running, change the color and the text:
+With `loki dev` still running, change the color and the text:
 
 ```rust
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
 
 fn main() {
     App::new().window(view).run();
@@ -95,22 +95,22 @@ Save, and the bar restarts with the new look.
 
 ## 5. Run it for real
 
-`amane dev` stops your shell when you stop it. When you're happy with your shell, compile it once:
+`loki dev` stops your shell when you stop it. When you're happy with your shell, compile it once:
 
 ```sh
-amane compile
+loki compile
 ```
 
 Then start it with:
 
 ```sh
-amane run
+loki run
 ```
 
-`amane run` starts your shell in the background, so you can close the terminal. It never builds. It only starts the shell `amane compile` saved, so after editing your shell, run `amane compile --restart` to build and swap in the new shell in one go. To start your shell when you log in, run `amane run` from your compositor's startup config. For niri:
+`loki run` starts your shell in the background, so you can close the terminal. It never builds. It only starts the shell `loki compile` saved, so after editing your shell, run `loki compile --restart` to build and swap in the new shell in one go. To start your shell when you log in, run `loki run` from your compositor's startup config. For niri:
 
 ```kdl
-spawn-at-startup "amane" "run"
+spawn-at-startup "loki" "run"
 ```
 
 ## Next

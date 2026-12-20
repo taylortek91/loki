@@ -1,11 +1,11 @@
-use amane::{
+use loki::{
     Action, App, Center, Color, Column, Horizontal, Layer, LayerWindow, Notification,
     Notifications, Parent, Rectangle, Row, Service, Text, Urgency, Vertical, Widget,
 };
 
 /*
  * stop your notification daemon first (mako, dunst, a quickshell bar),
- * then send one with: notify-send "hello" "from amane"
+ * then send one with: notify-send "hello" "from loki"
  * or with buttons: notify-send -A yes=Yes -A no=No "question" "pick one"
  */
 fn main() {

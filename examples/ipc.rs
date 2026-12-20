@@ -1,15 +1,15 @@
 use std::sync::{LazyLock, Mutex};
 
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
 
 static MESSAGE: LazyLock<Mutex<String>> =
-    LazyLock::new(|| Mutex::new(String::from("run: amane ipc call say hello")));
+    LazyLock::new(|| Mutex::new(String::from("run: loki ipc call say hello")));
 
 fn main() {
     App::new().ipc("say", say).window(view).run();
 }
 
-// `amane ipc call say <words...>` shows the words in the bar
+// `loki ipc call say <words...>` shows the words in the bar
 fn say(arguments: &[String]) -> String {
     let words = arguments.join(" ");
 

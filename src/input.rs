@@ -55,7 +55,7 @@ pub enum Key {
 
     End,
 
-    /// a key amane has no name for yet
+    /// a key loki has no name for yet
     Other,
 }
 

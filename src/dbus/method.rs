@@ -4,7 +4,7 @@ use zbus::{MatchRule, Message};
 
 use super::{Argument, Bus, Value, convert};
 
-/// a call another program made to amane, waiting for its answer
+/// a call another program made to loki, waiting for its answer
 pub struct Method {
     pub(crate) connection: &'static Connection,
 

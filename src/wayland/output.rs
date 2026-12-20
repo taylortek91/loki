@@ -15,7 +15,7 @@ impl OutputHandler for WaylandState {
         &mut self.output
     }
 
-    // also sent for the monitors that were already there when amane started
+    // also sent for the monitors that were already there when loki started
     fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
         let Some(info) = self.output.info(&output) else {
             return;

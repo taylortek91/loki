@@ -5,8 +5,8 @@ use std::process::ExitCode;
 use crate::paths;
 
 /*
- * only the build output goes, the compiled shell stays so `amane run` still works,
- * and the library stays because the editor reads amane from it
+ * only the build output goes, the compiled shell stays so `loki run` still works,
+ * and the library stays because the editor reads loki from it
  */
 pub fn run(skip_confirm: bool) -> ExitCode {
     let project = paths::cache().join("project");
@@ -33,7 +33,7 @@ pub fn run(skip_confirm: bool) -> ExitCode {
 // enter, n, or no input at all (end of input in a script) all count as no
 fn confirm() -> bool {
     print!(
-        "the next amane compile or amane dev builds from scratch and takes a few minutes. continue? [y/N] "
+        "the next loki compile or loki dev builds from scratch and takes a few minutes. continue? [y/N] "
     );
 
     io::stdout().flush().expect("failed to flush stdout");

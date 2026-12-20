@@ -3,7 +3,7 @@ use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::process::ExitCode;
 
-use amane::{IpcCall, ipc_socket};
+use loki::{IpcCall, ipc_socket};
 
 pub fn run(name: &str, arguments: &[String]) -> ExitCode {
     // a newline would split one argument into two on the shell's side
@@ -16,7 +16,7 @@ pub fn run(name: &str, arguments: &[String]) -> ExitCode {
     }
 
     let Ok(stream) = UnixStream::connect(ipc_socket()) else {
-        eprintln!("failed to call: amane is not running");
+        eprintln!("failed to call: loki is not running");
 
         return ExitCode::FAILURE;
     };

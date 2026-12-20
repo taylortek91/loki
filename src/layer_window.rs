@@ -269,7 +269,7 @@ impl LayerWindow {
 
         window.layer = Layer::Overlay;
         window.keyboard = Keyboard::Exclusive;
-        window.namespace = "amane-popup";
+        window.namespace = "loki-popup";
         window.visible = false;
         window.root = Some(Box::new(child));
 
@@ -313,7 +313,7 @@ impl LayerWindowNeedsHeight {
             keyboard: Keyboard::default(),
             zone: Zone::default(),
 
-            namespace: "amane",
+            namespace: "loki",
 
             visible: true,
 

@@ -1,6 +1,6 @@
 # D-Bus
 
-D-Bus is how most Linux system services talk: NetworkManager, UPower, BlueZ, logind, media players, notification daemons. Amane's built-in Services use it, and you can use the same small wrapper for anything they don't cover.
+D-Bus is how most Linux system services talk: NetworkManager, UPower, BlueZ, logind, media players, notification daemons. Loki's built-in Services use it, and you can use the same small wrapper for anything they don't cover.
 
 ## The two buses
 
@@ -16,7 +16,7 @@ There's one connection per bus for the whole shell, shared by every thread. If a
 ```rust
 use std::time::Duration;
 
-use amane::{App, Bus, Full, LayerWindow, Service, Text};
+use loki::{App, Bus, Full, LayerWindow, Service, Text};
 
 struct Wifi {
     enabled: bool,
@@ -149,7 +149,7 @@ Each `Signal` has `sender()`, `path()`, and `arguments()`. `sender()` is the sen
 Your shell can offer its own D-Bus interface, so other programs can call it:
 
 ```rust
-use amane::{App, Bus, LayerWindow, Service, Text, arguments};
+use loki::{App, Bus, LayerWindow, Service, Text, arguments};
 
 struct Server;
 
@@ -194,7 +194,7 @@ Test it with:
 busctl --user call org.example.Shell /org/example/Shell org.example.Shell Ping
 ```
 
-- `own(name)` takes a well-known name, and returns `false` if another program already has it. Amane never takes a name away from another program.
+- `own(name)` takes a well-known name, and returns `false` if another program already has it. Loki never takes a name away from another program.
 - `methods(path, interface)` waits for each call to that object and interface.
 - `method.arguments()` gives the call's arguments, and `method.reply(...)` answers it.
 - `bus.emit(path, interface, name, &arguments![...])` sends a signal of your own.

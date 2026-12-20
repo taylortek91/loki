@@ -1,11 +1,11 @@
-use amane::{
+use loki::{
     App, Center, Full, Layer, LayerWindow, Margin, Monitor, Parent, Rectangle, Text, Vertical,
     Window,
 };
 
 fn main() {
-    let factor = std::env::var("AMANE_SCALE_FACTOR")
-        .map(|value| value.parse::<f32>().expect("invalid AMANE_SCALE_FACTOR"))
+    let factor = std::env::var("LOKI_SCALE_FACTOR")
+        .map(|value| value.parse::<f32>().expect("invalid LOKI_SCALE_FACTOR"))
         .unwrap_or(1.0);
 
     App::new()
@@ -27,7 +27,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
             ..Margin::default()
         })
         .layer(Layer::Top)
-        .namespace("amane-scale")
+        .namespace("loki-scale")
         .child(
             Rectangle::new()
                 .width(Parent)
@@ -47,7 +47,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
 
 fn panel() -> Window {
     Window::new()
-        .title("Amane scale example")
+        .title("Loki scale example")
         .size(240.0, 120.0)
         .resizable(false)
         .child(

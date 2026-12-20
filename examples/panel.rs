@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use amane::{
+use loki::{
     App, Button, Color, Horizontal, Layer, LayerWindow, Margin, Parent, Rectangle, Service, Text,
     Vertical,
 };
@@ -64,7 +64,7 @@ fn panel_clicked(_: Button) {
     panel.tall = !panel.tall;
 }
 
-// `amane ipc call toggle` hides the panel, and shows it again the next time
+// `loki ipc call toggle` hides the panel, and shows it again the next time
 fn toggle(_: &[String]) -> String {
     let mut panel = Panel::write();
 

@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Button, Color, Full, Layer, LayerWindow, Parent, Rectangle, Row, Service, Text, Vertical,
     children,
 };
@@ -13,14 +13,14 @@ struct Niri {
 impl Service for Niri {
     fn new() -> Self {
         Self {
-            kernel: amane::output("uname -r"),
+            kernel: loki::output("uname -r"),
 
             event: String::from("waiting for niri"),
         }
     }
 
     fn listen() {
-        for line in amane::lines("niri msg event-stream") {
+        for line in loki::lines("niri msg event-stream") {
             Self::write().event = line;
         }
     }
@@ -54,5 +54,5 @@ fn view() -> LayerWindow {
 }
 
 fn next_workspace(_: Button) {
-    amane::spawn("niri msg action focus-workspace-down");
+    loki::spawn("niri msg action focus-workspace-down");
 }

@@ -1,6 +1,6 @@
 use std::env;
 
-use amane::{
+use loki::{
     App, Color, Column, Pam, PamConfig, PamError, PamMessageKind, PamResult, Parent, Rectangle,
     Service, Text, TextInput, Widget, Window,
 };
@@ -14,9 +14,9 @@ fn main() {
 }
 
 fn start() -> Result<(), PamError> {
-    let service = env::var("AMANE_PAM_SERVICE").unwrap_or_else(|_| String::from("login"));
+    let service = env::var("LOKI_PAM_SERVICE").unwrap_or_else(|_| String::from("login"));
     let mut config = PamConfig::new(&service);
-    if let Some(directory) = env::var_os("AMANE_PAM_CONFIG_DIRECTORY") {
+    if let Some(directory) = env::var_os("LOKI_PAM_CONFIG_DIRECTORY") {
         config = config.config_directory(directory);
     }
     Pam::start(config)

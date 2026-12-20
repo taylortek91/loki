@@ -57,34 +57,30 @@ fn main() -> ExitCode {
     }
 }
 
-// the old name for `amane new`, kept for a while so existing setups don't break
+// the old name for `loki new`, kept for a while so existing setups don't break
 fn startup(example: bool) -> ExitCode {
-    eprintln!(
-        "warning: `amane startup` is deprecated and will be removed, use `amane new` instead"
-    );
+    eprintln!("warning: `loki startup` is deprecated and will be removed, use `loki new` instead");
 
     new::run(None, example)
 }
 
 fn usage() -> ExitCode {
     eprintln!("usage:");
+    eprintln!("  loki new [folder]                   create a shell, in ~/.config/loki by default");
+    eprintln!("  loki new [folder] --example         create a full example bar instead");
+    eprintln!("  loki target [folder]                show or set the folder your shell lives in");
+    eprintln!("  loki dev                           rebuild and restart on every save");
+    eprintln!("  loki compile                        build the optimised shell");
+    eprintln!("  loki compile --restart              build it, then restart the running shell");
+    eprintln!("  loki run                            start the compiled shell");
     eprintln!(
-        "  amane new [folder]                   create a shell, in ~/.config/amane by default"
-    );
-    eprintln!("  amane new [folder] --example         create a full example bar instead");
-    eprintln!("  amane target [folder]                show or set the folder your shell lives in");
-    eprintln!("  amane dev                           rebuild and restart on every save");
-    eprintln!("  amane compile                        build the optimised shell");
-    eprintln!("  amane compile --restart              build it, then restart the running shell");
-    eprintln!("  amane run                            start the compiled shell");
-    eprintln!(
-        "  amane restart                        stop the running shell and start the compiled one"
+        "  loki restart                        stop the running shell and start the compiled one"
     );
     eprintln!(
-        "  amane clean                          remove the build cache, keep the compiled shell"
+        "  loki clean                          remove the build cache, keep the compiled shell"
     );
-    eprintln!("  amane clean --yes                    the same, without asking first");
-    eprintln!("  amane ipc call <name> [arguments...] call a handler in the running shell");
+    eprintln!("  loki clean --yes                    the same, without asking first");
+    eprintln!("  loki ipc call <name> [arguments...] call a handler in the running shell");
 
     ExitCode::FAILURE
 }

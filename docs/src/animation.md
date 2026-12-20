@@ -9,7 +9,7 @@ This page covers smooth motion: sliding panels, fading popups, and colors that b
 ```rust
 use std::time::Duration;
 
-use amane::{Animation, App, Button, LayerWindow, Parent, Rectangle, Service};
+use loki::{Animation, App, Button, LayerWindow, Parent, Rectangle, Service};
 
 struct Panel {
     height: Animation,
@@ -58,7 +58,7 @@ An `Animation` doesn't store a changing number. It stores where it started, wher
 
 1. `to(400.0)` sets a new target and notes the time. Because this happens inside `write()`, the window redraws.
 2. The view calls `value()`. The animation has just started, so it returns about 100.
-3. Calling `value()` on an unfinished animation also tells Amane "I'm still moving". After drawing, Amane asks the compositor for the next frame.
+3. Calling `value()` on an unfinished animation also tells Loki "I'm still moving". After drawing, Loki asks the compositor for the next frame.
 4. On the next frame, the view runs again, and `value()` returns a little more.
 5. Once the animation arrives, `value()` stops asking for frames, and the window rests.
 
@@ -115,7 +115,7 @@ Anything the view returns can come from an animation, including the window's own
 ```rust
 use std::time::Duration;
 
-use amane::{
+use loki::{
     Animation, App, Horizontal, Layer, LayerWindow, Margin, Parent, Rectangle, Service, Vertical,
 };
 
@@ -166,7 +166,7 @@ fn toggle(_: &[String]) -> String {
 }
 ```
 
-`amane ipc call toggle` slides the panel up past the screen edge (a negative margin), and back down the next time ([IPC](ipc.md)).
+`loki ipc call toggle` slides the panel up past the screen edge (a negative margin), and back down the next time ([IPC](ipc.md)).
 
 ## Motion you control yourself
 
@@ -176,7 +176,7 @@ Some motion never arrives, like a spinner or a pulsing dot. For that, compute th
 use std::sync::LazyLock;
 use std::time::Instant;
 
-use amane::{App, Full, LayerWindow, Rectangle};
+use loki::{App, Full, LayerWindow, Rectangle};
 
 static START: LazyLock<Instant> = LazyLock::new(Instant::now);
 
@@ -190,7 +190,7 @@ fn view() -> LayerWindow {
     let x = 170.0 + (seconds * 3.0).sin() * 150.0;
 
     // it never arrives, so it always wants the next frame
-    amane::request_frame();
+    loki::request_frame();
 
     LayerWindow::new().width(400.0).height(60.0).child(
         Rectangle::new()
@@ -210,4 +210,4 @@ Stop calling `request_frame()` once the motion is done, so the window can rest. 
 ## Terms
 
 - **Easing:** the curve that maps time passed to distance traveled.
-- **Frame callback:** the compositor's signal that it's ready for the next frame. Amane waits for it, so animations run at the monitor's refresh rate.
+- **Frame callback:** the compositor's signal that it's ready for the next frame. Loki waits for it, so animations run at the monitor's refresh rate.

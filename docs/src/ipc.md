@@ -1,13 +1,13 @@
 # IPC
 
-IPC lets other programs talk to your running shell. Its main use is keybinds: your compositor runs `amane ipc call toggle-launcher`, and your shell opens the launcher.
+IPC lets other programs talk to your running shell. Its main use is keybinds: your compositor runs `loki ipc call toggle-launcher`, and your shell opens the launcher.
 
 ## Toggling a window from the command line
 
 ```rust
 use std::time::Duration;
 
-use amane::{App, LayerWindow, Parent, Rectangle, Service};
+use loki::{App, LayerWindow, Parent, Rectangle, Service};
 
 struct Launcher {
     open: bool,
@@ -53,7 +53,7 @@ fn toggle(_: &[String]) -> String {
 From a terminal:
 
 ```sh
-amane ipc call toggle-launcher
+loki ipc call toggle-launcher
 ```
 
 It prints `opened`, and the launcher appears. Run it again to close it.
@@ -61,12 +61,12 @@ It prints `opened`, and the launcher appears. Run it again to close it.
 ## How a call reaches your shell
 
 - `App::ipc(name, handler)` registers a handler under a name. Call it once per name.
-- Your shell listens on a socket, `$XDG_RUNTIME_DIR/amane.sock`.
-- `amane ipc call <name> [arguments...]` connects to that socket, sends the name and arguments, and prints the reply.
-- The handler gets the arguments and returns a `String`. Whatever it returns is printed by `amane ipc call`.
+- Your shell listens on a socket, `$XDG_RUNTIME_DIR/loki.sock`.
+- `loki ipc call <name> [arguments...]` connects to that socket, sends the name and arguments, and prints the reply.
+- The handler gets the arguments and returns a `String`. Whatever it returns is printed by `loki ipc call`.
 - The handler writes to a Service, so every window that reads it redraws ([State and Services](services.md)).
 
-The handler runs on the same thread that draws, so keep it quick. For slow work, start a thread or use `amane::spawn`.
+The handler runs on the same thread that draws, so keep it quick. For slow work, start a thread or use `loki::spawn`.
 
 ## Passing arguments
 
@@ -87,7 +87,7 @@ fn say(arguments: &[String]) -> String {
 ```
 
 ```sh
-amane ipc call say hello world
+loki ipc call say hello world
 ```
 
 The handler gets `["hello", "world"]`. Arguments can't contain newlines.
@@ -100,26 +100,26 @@ niri:
 
 ```kdl
 binds {
-    Mod+Space { spawn "amane" "ipc" "call" "toggle-launcher"; }
+    Mod+Space { spawn "loki" "ipc" "call" "toggle-launcher"; }
 }
 ```
 
 Hyprland:
 
 ```text
-bind = SUPER, SPACE, exec, amane ipc call toggle-launcher
+bind = SUPER, SPACE, exec, loki ipc call toggle-launcher
 ```
 
 Sway:
 
 ```text
-bindsym $mod+space exec amane ipc call toggle-launcher
+bindsym $mod+space exec loki ipc call toggle-launcher
 ```
 
 ## One shell at a time
 
-There's one IPC socket per session, so only one Amane app can listen for calls at a time. Starting a second listener stops it right away with `failed to listen: amane is already running`. `amane run` checks first and says so in your terminal, and `amane restart` stops the running shell before starting the new one. `amane dev` restarts its own shell without hitting this, but it can't stop a shell started some other way. Stop your everyday shell (the one from `amane run`) before running `amane dev`.
+There's one IPC socket per session, so only one Loki app can listen for calls at a time. Starting a second listener stops it right away with `failed to listen: loki is already running`. `loki run` checks first and says so in your terminal, and `loki restart` stops the running shell before starting the new one. `loki dev` restarts its own shell without hitting this, but it can't stop a shell started some other way. Stop your everyday shell (the one from `loki run`) before running `loki dev`.
 
 For a standalone window that does not need IPC, use `App::new().without_ipc()`. It can run alongside your shell and leaves the shell's socket alone. IPC is enabled by default; `without_ipc()` disables the listener even if handlers have been registered.
 
-If `amane ipc call` says `amane is not running`, no shell is listening for IPC in this session.
+If `loki ipc call` says `loki is not running`, no shell is listening for IPC in this session.

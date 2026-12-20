@@ -100,7 +100,7 @@ impl WaylandState {
             }
 
             PointerEventKind::Release { button, .. } => {
-                // side buttons like back and forward have no amane button yet
+                // side buttons like back and forward have no loki button yet
                 let Some(button) = to_button(*button) else {
                     return false;
                 };

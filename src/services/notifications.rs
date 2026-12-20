@@ -26,8 +26,8 @@ pub enum Reason {
 }
 
 /*
- * amane is the notification server here: programs send
- * their notifications to it, instead of amane asking anyone
+ * loki is the notification server here: programs send
+ * their notifications to it, instead of loki asking anyone
  */
 impl Service for Notifications {
     fn new() -> Self {

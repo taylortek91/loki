@@ -1,11 +1,11 @@
 # System: Battery, CPU, Memory, Brightness
 
-Amane comes with Services for the system data most bars show. You use them like your own Services ([State and Services](services.md)): `read()` in a view, and the window redraws when the value changes. Each one starts the first time you read it.
+Loki comes with Services for the system data most bars show. You use them like your own Services ([State and Services](services.md)): `read()` in a view, and the window redraws when the value changes. Each one starts the first time you read it.
 
 ## All four at once
 
 ```rust
-use amane::{App, Battery, Brightness, Cpu, Full, LayerWindow, Memory, Service, Text};
+use loki::{App, Battery, Brightness, Cpu, Full, LayerWindow, Memory, Service, Text};
 
 fn main() {
     App::new().window(view).run();
@@ -87,7 +87,7 @@ Reads the screen backlight from the kernel (`/sys/class/backlight`).
 Scroll over a widget to change the brightness:
 
 ```rust
-use amane::{App, Brightness, LayerWindow, Parent, Rectangle, Scroll, Service, Text};
+use loki::{App, Brightness, LayerWindow, Parent, Rectangle, Scroll, Service, Text};
 
 fn main() {
     App::new().window(view).run();

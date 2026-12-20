@@ -22,7 +22,7 @@ pub fn value(variant: &Variant) -> Value {
         Variant::Signature(signature) => Value::Text(signature.to_string()),
         Variant::ObjectPath(path) => Value::Text(path.to_string()),
 
-        // a variant only wraps another value, amane has no use for the wrapper
+        // a variant only wraps another value, loki has no use for the wrapper
         Variant::Value(inner) => value(inner),
 
         Variant::Array(array) => Value::List(values(array.inner())),

@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     Align, App, Center, Color, Column, Gradient, Horizontal, Layer, LayerWindow, Padding, Parent,
     Rectangle, Row, Text, Vertical, Widget,
 };
@@ -57,7 +57,7 @@ fn view() -> LayerWindow {
         .anchor_vertical(Vertical::Middle)
         .anchor_horizontal(Horizontal::Middle)
         .layer(Layer::Top)
-        .namespace("amane-borders")
+        .namespace("loki-borders")
         .child(
             Rectangle::new()
                 .width(Parent)

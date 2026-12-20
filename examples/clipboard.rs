@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Clipboard, Color, Column, Horizontal, Layer, LayerWindow, Parent, Rectangle, Service,
     Text, Vertical, Widget,
 };

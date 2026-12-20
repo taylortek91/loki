@@ -52,7 +52,7 @@ impl WaylandState {
         }
 
         let Some(lock_state) = &self.lock_state else {
-            eprintln!("amane: Lock::start needs a lock screen, see App::lock");
+            eprintln!("loki: Lock::start needs a lock screen, see App::lock");
 
             return;
         };
@@ -66,7 +66,7 @@ impl WaylandState {
 
         // a compositor without ext-session-lock cannot lock, which must not take the shell down
         let Ok(session_lock) = lock_state.lock(&self.qh) else {
-            eprintln!("amane: the compositor does not support ext-session-lock");
+            eprintln!("loki: the compositor does not support ext-session-lock");
 
             return;
         };
@@ -93,7 +93,7 @@ impl WaylandState {
         self.close_lock_screens();
 
         /*
-         * the unlock has to reach the compositor before amane exits,
+         * the unlock has to reach the compositor before loki exits,
          * or the session stays locked with nobody left to unlock it
          */
         self.connection
@@ -122,7 +122,7 @@ impl SessionLockHandler for WaylandState {
 
     // the compositor refused, most likely because another locker already holds the session
     fn finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: SessionLock) {
-        eprintln!("amane: the compositor refused or ended the session lock");
+        eprintln!("loki: the compositor refused or ended the session lock");
 
         self.session_lock = None;
 

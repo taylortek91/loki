@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Apps, Color, Column, Image, LayerWindow, Pointer, Rectangle, Row, ScrollArea, Service,
     Text, Widget, children,
 };

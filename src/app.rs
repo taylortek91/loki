@@ -76,7 +76,7 @@ impl App {
         self
     }
 
-    /// lets `amane ipc call <name> [arguments...]` run the handler while the shell is running
+    /// lets `loki ipc call <name> [arguments...]` run the handler while the shell is running
     pub fn ipc(mut self, name: &str, handler: fn(&[String]) -> String) -> Self {
         self.handlers.insert(name, handler);
 

@@ -5,7 +5,7 @@
 ## A launcher
 
 ```rust
-use amane::{App, Apps, Color, Column, Image, LayerWindow, Pointer, Rectangle, Row, ScrollArea, Service, Text, Widget, children};
+use loki::{App, Apps, Color, Column, Image, LayerWindow, Pointer, Rectangle, Row, ScrollArea, Service, Text, Widget, children};
 
 fn main() {
     App::new().window(view).run();

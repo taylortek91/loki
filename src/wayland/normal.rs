@@ -22,13 +22,13 @@ impl WaylandState {
 
         let window = view();
 
-        // the compositor draws the title bar when it can, amane has none of its own
+        // the compositor draws the title bar when it can, loki has none of its own
         let xdg_window =
             self.xdg_shell
                 .create_window(surface, WindowDecorations::RequestServer, &self.qh);
 
         xdg_window.set_title(window.title.clone());
-        xdg_window.set_app_id("amane");
+        xdg_window.set_app_id("loki");
 
         let size = (
             self.scale_factor.pixels(window.width),

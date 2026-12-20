@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use amane::{
+use loki::{
     App, Button, Color, Full, Key, Keyboard, Layer, LayerWindow, Parent, Rectangle, Scroll,
     Service, Text, Vertical,
 };

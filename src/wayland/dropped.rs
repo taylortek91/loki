@@ -104,7 +104,7 @@ impl DataDeviceHandler for WaylandState {
     }
 }
 
-// only drags into amane are handled, so the offer's choices need no answer
+// only drags into loki are handled, so the offer's choices need no answer
 impl DataOfferHandler for WaylandState {
     fn source_actions(
         &mut self,
@@ -125,7 +125,7 @@ impl DataOfferHandler for WaylandState {
     }
 }
 
-// amane never offers data of its own
+// loki never offers data of its own
 impl DataSourceHandler for WaylandState {
     fn accept_mime(
         &mut self,

@@ -1,4 +1,4 @@
-use amane::{App, Color, Column, Keyboard, LayerWindow, Rectangle, TextInput, children};
+use loki::{App, Color, Column, Keyboard, LayerWindow, Rectangle, TextInput, children};
 
 fn main() {
     App::new().window(view).run();

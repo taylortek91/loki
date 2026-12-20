@@ -2,10 +2,10 @@
 
 Every builder method and function on one page. Each row links to the page that explains it.
 
-All names come from `amane`. To bring in everything at once:
+All names come from `loki`. To bring in everything at once:
 
 ```rust
-use amane::*;
+use loki::*;
 # fn main() {}
 ```
 
@@ -20,8 +20,8 @@ use amane::*;
 | `.window_per_monitor(view)` | adds a layer window on every monitor, `fn(&Monitor) -> LayerWindow` |
 | `.normal_window("name", view)` | adds a normal app window, `fn() -> Window` |
 | `.lock(view)` | sets the lock screen, `fn(&Monitor) -> LayerWindow` |
-| `.ipc("name", handler)` | handles `amane ipc call name`, `fn(&[String]) -> String` |
-| `.without_ipc()` | runs without an IPC socket, alongside another Amane app |
+| `.ipc("name", handler)` | handles `loki ipc call name`, `fn(&[String]) -> String` |
+| `.without_ipc()` | runs without an IPC socket, alongside another Loki app |
 | `.font("Inter")` | sets the default font family |
 | `.scale_factor(1.4)` | scales all windows and widgets; defaults to `1.0` ([Scaling](scaling.md)) |
 | `.run()` | starts the event loop |
@@ -53,7 +53,7 @@ use amane::*;
 | Code | Does |
 |---|---|
 | `Window::new()` | a normal app window |
-| `.title("Settings")` | window title, `"amane"` by default |
+| `.title("Settings")` | window title, `"loki"` by default |
 | `.size(480.0, 320.0)` | size it opens at, 640 by 480 by default |
 | `.resizable(true)` | lets the user resize it, `false` by default |
 | `.on_key(handler)` | handles keys, `Fn(Key)` |
@@ -213,7 +213,7 @@ use amane::*;
 | `.easing(Easing::InOut)` | `Out` (default), `InOut`, `Linear` |
 | `animation.to(target)` | starts moving from wherever it is now |
 | `animation.value()` | the current value. Keeps frames coming while it moves. |
-| `amane::request_frame()` | asks for one more frame |
+| `loki::request_frame()` | asks for one more frame |
 
 ## Services
 
@@ -255,10 +255,10 @@ use amane::*;
 
 | Code | Does |
 |---|---|
-| `amane::spawn("cmd")` | starts a command, doesn't wait |
-| `amane::output("cmd")` | runs a command and returns its output. Waits. |
-| `amane::lines("cmd")` | each line a long-running command prints |
-| `amane::watch_file(path)` | one item per change to a file |
+| `loki::spawn("cmd")` | starts a command, doesn't wait |
+| `loki::output("cmd")` | runs a command and returns its output. Waits. |
+| `loki::lines("cmd")` | each line a long-running command prints |
+| `loki::watch_file(path)` | one item per change to a file |
 | `Bus::system()`, `Bus::session()` | a D-Bus connection |
 | `bus.property(dest, path, iface, name)` | reads a property |
 | `bus.call(dest, path, iface, method, &arguments![...])` | calls a method |
@@ -266,18 +266,18 @@ use amane::*;
 
 ## Command line
 
-[The amane Command](cli.md)
+[The loki Command](cli.md)
 
 | Command | Does |
 |---|---|
-| `amane new [folder]` | creates a starter shell, asks where without a folder |
-| `amane target [folder]` | shows or sets the folder your shell lives in |
-| `amane dev` | rebuilds and restarts on every save |
-| `amane compile` | builds the shell `amane run` starts |
-| `amane compile --restart` | builds, then restarts the running shell |
-| `amane run` | starts the compiled shell in the background, never builds |
-| `amane restart` | stops the running shell, starts the compiled one |
-| `amane clean` | deletes the build output, keeps the compiled shell, asks first |
-| `amane clean --yes` | the same, without asking |
-| `amane ipc call <name> [args...]` | calls an IPC handler |
-| `AMANE_FRAMES=1` | prints a line per frame, for finding slow or endless redraws |
+| `loki new [folder]` | creates a starter shell, asks where without a folder |
+| `loki target [folder]` | shows or sets the folder your shell lives in |
+| `loki dev` | rebuilds and restarts on every save |
+| `loki compile` | builds the shell `loki run` starts |
+| `loki compile --restart` | builds, then restarts the running shell |
+| `loki run` | starts the compiled shell in the background, never builds |
+| `loki restart` | stops the running shell, starts the compiled one |
+| `loki clean` | deletes the build output, keeps the compiled shell, asks first |
+| `loki clean --yes` | the same, without asking |
+| `loki ipc call <name> [args...]` | calls an IPC handler |
+| `LOKI_FRAMES=1` | prints a line per frame, for finding slow or endless redraws |

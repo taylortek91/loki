@@ -421,7 +421,7 @@ mod tests {
 
     impl Tree {
         fn new(name: &str) -> Self {
-            let root = env::temp_dir().join(format!("amane-icons-{name}-{}", std::process::id()));
+            let root = env::temp_dir().join(format!("loki-icons-{name}-{}", std::process::id()));
 
             let _ = fs::remove_dir_all(&root);
             fs::create_dir_all(&root).unwrap();

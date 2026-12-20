@@ -1,4 +1,4 @@
-use amane::{Align, App, Full, Icon, Layer, LayerWindow, Parent, Rectangle, Row, Vertical, Widget};
+use loki::{Align, App, Full, Icon, Layer, LayerWindow, Parent, Rectangle, Row, Vertical, Widget};
 
 // a bar of icons taken from the desktop's icon theme
 fn main() {
@@ -30,7 +30,7 @@ fn bar() -> LayerWindow {
         .height(36.0)
         .anchor_vertical(Vertical::Top)
         .layer(Layer::Top)
-        .namespace("amane-icons")
+        .namespace("loki-icons")
         .child(
             Rectangle::new()
                 .width(Parent)

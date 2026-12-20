@@ -1,12 +1,12 @@
 [package]
-name = "amane-cli"
+name = "loki-cli"
 version = "0.1.2"
 edition = "2024"
 license = "MIT"
 
 [[bin]]
-name = "amane"
+name = "loki"
 path = "src/main.rs"
 
 [dependencies]
-amane = { path = ".." }
+loki = { path = ".." }

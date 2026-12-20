@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Center, Color, Full, LayerWindow, Parent, Pointer, Rectangle, Text, Vertical, Window,
     spawn,
 };
@@ -22,13 +22,13 @@ fn bar() -> LayerWindow {
                 .height(Parent)
                 .fill("#1e1e2e")
                 .cursor(Pointer)
-                .on_click(|_| spawn("notify-send amane 'the bar was clicked'")),
+                .on_click(|_| spawn("notify-send loki 'the bar was clicked'")),
         )
 }
 
 fn settings() -> Window {
     Window::new()
-        .title("amane settings")
+        .title("loki settings")
         .size(480.0, 320.0)
         .resizable(true)
         .child(

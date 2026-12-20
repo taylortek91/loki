@@ -1,11 +1,11 @@
 [package]
-name = "amane"
+name = "loki"
 version = "0.1.2"
 edition = "2024"
 license = "MIT"
 
 [lib]
-name = "amane"
+name = "loki"
 path = "src/lib.rs"
 
 [features]

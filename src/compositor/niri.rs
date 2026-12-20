@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::Workspace;
 
-// the niri events amane uses, everything else niri sends is skipped
+// the niri events loki uses, everything else niri sends is skipped
 pub enum Event {
     // the full list, sent first and again whenever one is added or removed
     Workspaces(Vec<Workspace>),
@@ -255,7 +255,7 @@ impl State {
 mod tests {
     use super::*;
 
-    // lines copied from niri's event stream, trimmed to the fields amane reads plus a few it skips
+    // lines copied from niri's event stream, trimmed to the fields loki reads plus a few it skips
     #[test]
     fn reads_niri_event_lines() {
         let line = r#"{"WorkspacesChanged":{"workspaces":[{"id":3,"idx":1,"name":null,"output":"eDP-1","is_urgent":false,"is_active":true,"is_focused":true,"active_window_id":null}]}}"#;
@@ -280,7 +280,7 @@ mod tests {
             })
         ));
 
-        // events amane doesn't use are skipped
+        // events loki doesn't use are skipped
         assert!(
             parse(
                 r#"{"KeyboardLayoutsChanged":{"keyboard_layouts":{"names":[],"current_idx":0}}}"#

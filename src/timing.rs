@@ -2,8 +2,8 @@ use std::env;
 use std::sync::LazyLock;
 use std::time::Instant;
 
-// AMANE_FRAMES=1 prints a line for every drawn frame, to find where frame time goes
-static ENABLED: LazyLock<bool> = LazyLock::new(|| env::var_os("AMANE_FRAMES").is_some());
+// LOKI_FRAMES=1 prints a line for every drawn frame, to find where frame time goes
+static ENABLED: LazyLock<bool> = LazyLock::new(|| env::var_os("LOKI_FRAMES").is_some());
 
 pub fn enabled() -> bool {
     *ENABLED

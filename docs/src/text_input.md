@@ -5,7 +5,7 @@
 ## A text field
 
 ```rust
-use amane::{App, Keyboard, LayerWindow, Rectangle, TextInput};
+use loki::{App, Keyboard, LayerWindow, Rectangle, TextInput};
 
 fn main() {
     App::new().window(view).run();
@@ -37,7 +37,7 @@ Click the box, type, and press Enter.
 
 - The window asks for keyboard focus with `.keyboard(Keyboard::OnDemand)`. Without it, the compositor never sends the window any keys, and the input can't be typed in ([Layer Windows](layer_windows.md)).
 - Clicking the input gives it focus. From then on, typed keys go to it.
-- The view is rebuilt on every frame, so the input can't keep its own text. Amane keeps it for you, under the name you passed to `TextInput::new`, here `"name"`. Each input needs its own name.
+- The view is rebuilt on every frame, so the input can't keep its own text. Loki keeps it for you, under the name you passed to `TextInput::new`, here `"name"`. Each input needs its own name.
 
 ## Options
 
@@ -64,7 +64,7 @@ The input owns its text. To use the text anywhere else, copy it into a Service i
 ```rust
 use std::time::Duration;
 
-use amane::{App, Column, Keyboard, LayerWindow, Service, Text, TextInput, children};
+use loki::{App, Column, Keyboard, LayerWindow, Service, Text, TextInput, children};
 
 struct Search {
     query: String,

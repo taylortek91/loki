@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Bluetooth, BluetoothDevice, Color, Column, Layer, LayerWindow, Parent, Rectangle, Service,
     Text, Widget,
 };

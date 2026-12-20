@@ -154,7 +154,7 @@ pub(super) fn start(
 
     let current = session.clone();
     let spawned = thread::Builder::new()
-        .name(String::from("amane-pam"))
+        .name(String::from("loki-pam"))
         .spawn(move || {
             let result = panic::catch_unwind(AssertUnwindSafe(|| {
                 native::authenticate(&config, &current, password.as_deref())

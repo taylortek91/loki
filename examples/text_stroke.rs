@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Center, Color, Column, LayerWindow, Parent, Rectangle, Stack, Text, Widget, children,
 };
 
@@ -8,7 +8,7 @@ fn main() {
 
 /*
  * a stroke look made of copies: the same letters drawn all the way around
- * in the stroke color, then the letters themselves on top. amane's text has
+ * in the stroke color, then the letters themselves on top. loki's text has
  * no stroke of its own, it draws the glyphs a font already outlines.
  */
 fn outlined(content: &str, size: f32, thickness: f32, edge: Color, fill: Color) -> Stack {

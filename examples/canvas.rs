@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Arc, Canvas, Cap, Circle, LayerWindow, Line, Parent, Path, Rectangle, Row, Shape,
     children, shapes,
 };

@@ -12,7 +12,7 @@ pub use effect::VALUE_ROWS;
 
 /*
  * collects what widgets draw as commands,
- * so no part of amane outside the gpu backend knows how drawing is done
+ * so no part of loki outside the gpu backend knows how drawing is done
  */
 pub struct Renderer {
     commands: Vec<Command>,

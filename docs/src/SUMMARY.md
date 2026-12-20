@@ -7,7 +7,7 @@
 
 - [Installation](installation.md)
 - [Your First Shell](first_shell.md)
-- [The amane Command](cli.md)
+- [The loki Command](cli.md)
 
 # Core Concepts
 

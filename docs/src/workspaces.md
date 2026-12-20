@@ -9,7 +9,7 @@ On Mango, each tag is a workspace. Several tags can be active on one monitor at 
 ## Workspace buttons
 
 ```rust
-use amane::{App, Color, Full, LayerWindow, Parent, Rectangle, Row, Service, Text, Widget, Workspace, Workspaces};
+use loki::{App, Color, Full, LayerWindow, Parent, Rectangle, Row, Service, Text, Widget, Workspace, Workspaces};
 
 fn main() {
     App::new().window(view).run();
@@ -53,7 +53,7 @@ fn button(workspace: &Workspace) -> Rectangle {
 
 | Function | Gives |
 |---|---|
-| `id()` | the id that `Workspaces::focus` takes; the compositor's id, or an id Amane assigns to a monitor/tag pair on Mango; an `i64`, because named Hyprland workspaces have negative ids |
+| `id()` | the id that `Workspaces::focus` takes; the compositor's id, or an id Loki assigns to a monitor/tag pair on Mango; an `i64`, because named Hyprland workspaces have negative ids |
 | `index()` | its position on its monitor, starting at 1; on Hyprland and Sway, the workspace's number (0 for a workspace with only a name) |
 | `name()` | its name, or `None` for workspaces you never named |
 | `output()` | the monitor it's on, like `"DP-1"`, or `None` |

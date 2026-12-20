@@ -157,7 +157,7 @@ impl Tooltip {
             .layer(Layer::Overlay)
             .keyboard(Keyboard::None)
             .space(Zone::Ignore)
-            .namespace("amane-tooltip")
+            .namespace("loki-tooltip")
             .click_through();
 
         promote();

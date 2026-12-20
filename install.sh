@@ -1,5 +1,5 @@
 #!/bin/sh
-# installs the system libraries amane links, then the amane cli
+# installs the system libraries loki links, then the loki cli
 set -eu
 
 # checked first, so nothing is installed when the build can't run anyway

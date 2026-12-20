@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Color, Grab, Keyboard, LayerWindow, NotAllowed, Parent, Pointer, Rectangle,
     ResizeHorizontal, Row, TextInput, children,
 };

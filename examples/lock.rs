@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Center, Color, Column, LayerWindow, Lock, Monitor, Parent, Rectangle, Service, Text,
     TextInput, children,
 };

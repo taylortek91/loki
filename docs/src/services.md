@@ -9,7 +9,7 @@ This page shows how to read a Service, how to write your own, and the rules for 
 ```rust
 use std::time::Duration;
 
-use amane::{App, Full, LayerWindow, Service, Text};
+use loki::{App, Full, LayerWindow, Service, Text};
 
 struct Clock {
     time: String,
@@ -17,7 +17,7 @@ struct Clock {
 
 impl Service for Clock {
     fn new() -> Self {
-        Self { time: amane::output("date +%H:%M:%S") }
+        Self { time: loki::output("date +%H:%M:%S") }
     }
 
     fn interval() -> Duration {
@@ -25,7 +25,7 @@ impl Service for Clock {
     }
 
     fn update(&mut self) -> bool {
-        let time = amane::output("date +%H:%M:%S");
+        let time = loki::output("date +%H:%M:%S");
 
         let changed = time != self.time;
 
@@ -49,13 +49,13 @@ fn view() -> LayerWindow {
 }
 ```
 
-`std::time::Duration` comes from Rust's standard library. `amane::output` runs a shell command and returns what it printed ([Commands and Files](processes.md)).
+`std::time::Duration` comes from Rust's standard library. `loki::output` runs a shell command and returns what it printed ([Commands and Files](processes.md)).
 
 ## How a Service updates
 
-1. The first time anything calls `Clock::read()`, Amane creates the clock with `new()` and keeps it for as long as the shell runs. There's only ever one `Clock`.
-2. Amane also starts a background thread just for the clock. Every `interval()`, that thread calls `update()`.
-3. `update()` returns whether anything the windows show has changed. When it returns `true`, Amane redraws every window whose view read the clock.
+1. The first time anything calls `Clock::read()`, Loki creates the clock with `new()` and keeps it for as long as the shell runs. There's only ever one `Clock`.
+2. Loki also starts a background thread just for the clock. Every `interval()`, that thread calls `update()`.
+3. `update()` returns whether anything the windows show has changed. When it returns `true`, Loki redraws every window whose view read the clock.
 4. `view` calls `Clock::read()`, which gives it the current value and records that this window depends on the clock.
 
 The clock's thread does the waiting, so the bar never freezes, even if `date` were slow.
@@ -76,7 +76,7 @@ The value it returns locks the Service for reading. Keep it for as long as you n
 Counter::write().count += 1;
 ```
 
-`write()` gives you the Service to change. When the value it returns goes away (at the end of the statement here), Amane marks the Service as changed and redraws every window that reads it. You don't call anything to redraw.
+`write()` gives you the Service to change. When the value it returns goes away (at the end of the statement here), Loki marks the Service as changed and redraws every window that reads it. You don't call anything to redraw.
 
 Write from input handlers ([Input](input.md)), from IPC handlers ([IPC](ipc.md)), or from the Service's own thread.
 
@@ -89,7 +89,7 @@ Many Services don't poll anything. A menu's open state, a counter, or a selected
 ```rust
 use std::time::Duration;
 
-use amane::{App, Button, LayerWindow, Parent, Rectangle, Service, Text};
+use loki::{App, Button, LayerWindow, Parent, Rectangle, Service, Text};
 
 struct Counter {
     count: i32,
@@ -135,7 +135,7 @@ fn clicked(_: Button) {
 Some data announces its own changes: a command that streams events, a file being saved, a D-Bus signal. Polling those wastes time and adds delay. Replace `listen` instead:
 
 ```rust
-use amane::{App, Full, LayerWindow, Service, Text};
+use loki::{App, Full, LayerWindow, Service, Text};
 
 struct Niri {
     event: String,
@@ -147,7 +147,7 @@ impl Service for Niri {
     }
 
     fn listen() {
-        for line in amane::lines("niri msg event-stream") {
+        for line in loki::lines("niri msg event-stream") {
             Self::write().event = line;
         }
     }
@@ -166,7 +166,7 @@ fn view() -> LayerWindow {
 
 `listen` runs on the Service's own thread, so it can wait as long as it likes. The default `listen` is the polling loop from [How a Service updates](#how-a-service-updates). Replacing it means `interval` and `update` aren't used anymore.
 
-If `listen` panics, for example because a program it talks to went away, Amane prints a message and starts it again after 5 seconds. If `listen` returns, the Service keeps its last value and stops updating.
+If `listen` panics, for example because a program it talks to went away, Loki prints a message and starts it again after 5 seconds. If `listen` returns, the Service keeps its last value and stops updating.
 
 ## Several Services in one view
 
@@ -182,7 +182,7 @@ The window redraws when any of them changes. A window that reads none of them is
 
 ## Built-in Services
 
-Amane comes with Services for common system data: `Battery`, `Audio`, `Network`, `Media`, `Notifications`, `Workspaces`, and more. You use them exactly like your own, with `read()`, and they also have functions to control them, like `Audio::set_volume(50)`. See [Built-in Services](system.md).
+Loki comes with Services for common system data: `Battery`, `Audio`, `Network`, `Media`, `Notifications`, `Workspaces`, and more. You use them exactly like your own, with `read()`, and they also have functions to control them, like `Audio::set_volume(50)`. See [Built-in Services](system.md).
 
 ## Terms
 

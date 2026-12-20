@@ -53,10 +53,7 @@ const RESTART_DELAY: Duration = Duration::from_secs(5);
  */
 fn keep_listening<S: Service>() {
     while panic::catch_unwind(S::listen).is_err() {
-        eprintln!(
-            "amane: {} stopped, starting it again",
-            any::type_name::<S>()
-        );
+        eprintln!("loki: {} stopped, starting it again", any::type_name::<S>());
 
         thread::sleep(RESTART_DELAY);
     }

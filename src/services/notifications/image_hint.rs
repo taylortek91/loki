@@ -14,7 +14,7 @@ const DATA_HINTS: [&str; 3] = ["image-data", "image_data", "icon_data"];
 
 const PATH_HINTS: [&str; 2] = ["image-path", "image_path"];
 
-const FOLDER: &str = "amane-notifications";
+const FOLDER: &str = "loki-notifications";
 
 // each saved image gets a new name, so a replaced notification never shows a cached old one
 static NEXT_NAME: AtomicU32 = AtomicU32::new(0);

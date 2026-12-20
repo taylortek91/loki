@@ -7,7 +7,7 @@ This page covers how widgets get their size and position: `Size`, `Row`, `Column
 ## Fixed and stretching widgets
 
 ```rust
-use amane::{App, Color, Full, LayerWindow, Parent, Rectangle, Row, children};
+use loki::{App, Color, Full, LayerWindow, Parent, Rectangle, Row, children};
 
 fn main() {
     App::new().window(view).run();
@@ -55,7 +55,7 @@ Row::new(children![
 When you build the list in a loop, box each widget yourself:
 
 ```rust
-use amane::{App, Column, LayerWindow, Text, Widget};
+use loki::{App, Column, LayerWindow, Text, Widget};
 
 fn main() {
     App::new().window(view).run();
@@ -85,7 +85,7 @@ fn view() -> LayerWindow {
 `Stack` is for layering, like a badge on top of a card. Each child starts at the stack's top-left corner. Move one with `translate` ([Rectangle](rectangle.md)):
 
 ```rust
-use amane::{App, Center, Color, Full, LayerWindow, Rectangle, Stack, Text, children};
+use loki::{App, Center, Color, Full, LayerWindow, Rectangle, Stack, Text, children};
 
 fn main() {
     App::new().window(view).run();
@@ -166,7 +166,7 @@ It takes `Start`, `Center`, or `End`. The default is `Start`: the top of a row, 
 A `Rectangle` holds one child. `padding` keeps space between its edges and the child, and `align_child` places the child inside that space:
 
 ```rust
-use amane::{App, Center, Color, End, LayerWindow, Padding, Parent, Rectangle};
+use loki::{App, Center, Color, End, LayerWindow, Padding, Parent, Rectangle};
 
 fn main() {
     App::new().window(view).run();
@@ -193,7 +193,7 @@ fn view() -> LayerWindow {
 Left, center, and right sections, with the center always in the middle of the bar:
 
 ```rust
-use amane::{
+use loki::{
     Align, App, Center, Color, End, Full, LayerWindow, Parent, Rectangle, Row, Start, Text,
     children,
 };

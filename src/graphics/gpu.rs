@@ -56,7 +56,7 @@ impl Drop for Session {
 }
 
 /*
- * the only part of amane that knows how drawing is done,
+ * the only part of loki that knows how drawing is done,
  * vello draws the shapes and wgpu runs everything else on the gpu
  */
 pub struct Gpu {

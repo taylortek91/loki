@@ -5,7 +5,7 @@ include!(concat!(env!("OUT_DIR"), "/library.rs"));
 
 /*
  * only files whose contents changed are rewritten,
- * because a newer timestamp makes cargo rebuild amane from scratch
+ * because a newer timestamp makes cargo rebuild loki from scratch
  */
 pub fn unpack(folder: &Path) {
     for (name, contents) in FILES {

@@ -7,7 +7,7 @@ use crate::{paths, project, target};
 
 const TEMPLATE: &[(&str, &str)] = &[("main.rs", include_str!("../template/main.rs"))];
 
-// a full bar split over several files, for `amane new --example`
+// a full bar split over several files, for `loki new --example`
 const EXAMPLE: &[(&str, &str)] = &[
     ("main.rs", include_str!("../template/example/src/main.rs")),
     ("bar.rs", include_str!("../template/example/src/bar.rs")),
@@ -51,7 +51,7 @@ pub fn run(folder: Option<&str>, example: bool) -> ExitCode {
         println!("created {}", path.display());
     }
 
-    // after writing, so a failed new never moves amane away from a working shell
+    // after writing, so a failed new never moves loki away from a working shell
     remember(&shell);
 
     // writes the editor's Cargo.toml before the first build
@@ -60,7 +60,7 @@ pub fn run(folder: Option<&str>, example: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-// points amane at the new shell, unless the override or saved target already does
+// points loki at the new shell, unless the override or saved target already does
 fn remember(shell: &Path) {
     if shell == paths::config() {
         return;

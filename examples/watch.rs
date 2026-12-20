@@ -1,9 +1,9 @@
 use std::fs;
 
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
 
-// try `echo hello > /tmp/amane-note` while the bar is running
-const NOTE: &str = "/tmp/amane-note";
+// try `echo hello > /tmp/loki-note` while the bar is running
+const NOTE: &str = "/tmp/loki-note";
 
 struct Note {
     text: String,
@@ -15,7 +15,7 @@ impl Service for Note {
     }
 
     fn listen() {
-        for _ in amane::watch_file(NOTE) {
+        for _ in loki::watch_file(NOTE) {
             let text = read_note();
 
             Self::write().text = text;

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        One request per issue. Please read [CONTRIBUTING.md](https://github.com/MystiaFin/amane/blob/main/CONTRIBUTING.md) first, especially the part about compositor support.
+        One request per issue. Please read [CONTRIBUTING.md](https://github.com/taylortek91/loki/blob/main/CONTRIBUTING.md) first, especially the part about compositor support.
 
   - type: dropdown
     id: kind

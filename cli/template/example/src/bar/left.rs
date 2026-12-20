@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     Center, Color, Monitor, Parent, Rectangle, Row, Service, Text, Widget, Workspace, Workspaces,
 };
 

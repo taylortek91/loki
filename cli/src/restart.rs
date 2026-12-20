@@ -3,7 +3,7 @@ use std::process::{Command, ExitCode};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use amane::ipc_socket;
+use loki::ipc_socket;
 
 use crate::{paths, run};
 
@@ -14,7 +14,7 @@ pub fn run() -> ExitCode {
     run::run()
 }
 
-// matches the full path, so the shell `amane dev` runs under the same name is left alone
+// matches the full path, so the shell `loki dev` runs under the same name is left alone
 fn stop() {
     let shell = paths::shell();
 

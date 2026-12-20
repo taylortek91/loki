@@ -40,7 +40,7 @@ impl OpenWindow {
 
         // a window without a child has nothing to show, which is a mistake but not a crash
         let Some(root) = root else {
-            eprintln!("amane: {name} has no child to draw, see child()");
+            eprintln!("loki: {name} has no child to draw, see child()");
 
             return;
         };

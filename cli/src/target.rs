@@ -11,17 +11,17 @@ pub fn run(folder: Option<&str>) -> ExitCode {
         return ExitCode::SUCCESS;
     };
 
-    // a relative path would point somewhere else once amane runs from another folder
+    // a relative path would point somewhere else once loki runs from another folder
     let folder = path::absolute(folder).expect("failed to resolve folder");
 
-    // catches typos, and new shells come from `amane new <folder>` instead
+    // catches typos, and new shells come from `loki new <folder>` instead
     if !folder.join("src").join("main.rs").exists() {
         eprintln!(
             "failed to target {}: no src/main.rs there",
             folder.display()
         );
         eprintln!(
-            "to create a shell in it, run `amane new {}`",
+            "to create a shell in it, run `loki new {}`",
             folder.display()
         );
 
@@ -42,7 +42,7 @@ pub fn save(folder: &Path) {
 
     fs::write(&file, folder.display().to_string()).expect("failed to save target");
 
-    println!("amane now builds {}", folder.display());
+    println!("loki now builds {}", folder.display());
 }
 
 // back to the default folder, which needs nothing saved

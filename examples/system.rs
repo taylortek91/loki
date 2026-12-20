@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Battery, Color, Cpu, Full, Layer, LayerWindow, Memory, Parent, Rectangle, Service, Text,
     Vertical,
 };

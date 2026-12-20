@@ -87,7 +87,7 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for WaylandState {
 
         offer.destroy();
 
-        // a slow app, or amane itself once it copies, must not freeze the shell while it writes
+        // a slow app, or loki itself once it copies, must not freeze the shell while it writes
         thread::spawn(move || {
             let mut text = String::new();
 
@@ -204,7 +204,7 @@ impl Dispatch<ZwpInputMethodV2, ()> for WaylandState {
     }
 }
 
-// the only sync amane sends, answered after every event about the new input method
+// the only sync loki sends, answered after every event about the new input method
 impl Dispatch<WlCallback, ()> for WaylandState {
     fn event(
         state: &mut Self,

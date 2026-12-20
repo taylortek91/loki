@@ -129,7 +129,7 @@ impl Bus {
         let _ = connection.emit_signal(None::<&str>, path, interface, name, &body);
     }
 
-    /// false when another program already owns the name, amane never takes it from them
+    /// false when another program already owns the name, loki never takes it from them
     pub fn own(&self, name: &str) -> bool {
         let Some(connection) = self.connection else {
             return false;

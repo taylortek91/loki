@@ -10,7 +10,7 @@ use vello::wgpu::{
     ShaderModuleDescriptor, ShaderSource, ShaderStages, TextureFormat, VertexState,
 };
 
-// amane's vertex half, which also gives wgsl shaders their inputs
+// loki's vertex half, which also gives wgsl shaders their inputs
 const VERTEX: &str = include_str!("shader.wgsl");
 
 const WGSL_INPUTS: &str = "

@@ -1,17 +1,17 @@
 # Notifications
 
-`Notifications` makes your shell the notification daemon. Programs send their notifications to Amane, the same way they'd send them to mako or dunst, and you decide how to show them.
+`Notifications` makes your shell the notification daemon. Programs send their notifications to Loki, the same way they'd send them to mako or dunst, and you decide how to show them.
 
 ## Before you start
 
-Only one notification daemon can run at a time. Stop the one you have (mako, dunst, swaync, or a notification feature in another bar) before starting your shell. If another daemon is running, `running()` returns `false` and Amane receives nothing.
+Only one notification daemon can run at a time. Stop the one you have (mako, dunst, swaync, or a notification feature in another bar) before starting your shell. If another daemon is running, `running()` returns `false` and Loki receives nothing.
 
-Amane starts being the daemon the first time something reads `Notifications`, so read it in a view that's open when the shell starts.
+Loki starts being the daemon the first time something reads `Notifications`, so read it in a view that's open when the shell starts.
 
 ## A notification list
 
 ```rust
-use amane::{
+use loki::{
     App, Column, Horizontal, Layer, LayerWindow, Notification, Notifications, Parent, Rectangle,
     Service, Text, Urgency, Vertical, Widget,
 };
@@ -66,7 +66,7 @@ The window hides itself while there are no notifications, so its empty space doe
 Try it with:
 
 ```sh
-notify-send "hello" "from amane"
+notify-send "hello" "from loki"
 ```
 
 ## Reading notifications
@@ -124,6 +124,6 @@ notify-send -A yes=Yes -A no=No "question" "pick one"
 
 ## Timeouts
 
-Notifications stay until they're dismissed. Amane ignores the timeout the sender asks for.
+Notifications stay until they're dismissed. Loki ignores the timeout the sender asks for.
 
 To hide popups after a few seconds, compare `received()` with the current time in a Service that polls every second, and only show the recent ones in your popup window. Keep the full list for a notification center.

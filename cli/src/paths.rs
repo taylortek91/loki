@@ -8,7 +8,7 @@ pub fn config() -> PathBuf {
         return folder;
     }
 
-    // set by `amane target`, for a shell kept outside ~/.config
+    // set by `loki target`, for a shell kept outside ~/.config
     if let Ok(saved) = fs::read_to_string(target_file()) {
         return PathBuf::from(saved.trim_end());
     }
@@ -18,28 +18,28 @@ pub fn config() -> PathBuf {
 
 // lets the maintainer build another shell folder without changing the saved target
 pub fn config_override() -> Option<PathBuf> {
-    env::var_os("AMANE_CONFIG").map(PathBuf::from)
+    env::var_os("LOKI_CONFIG").map(PathBuf::from)
 }
 
 pub fn default_config() -> PathBuf {
-    base("XDG_CONFIG_HOME", ".config").join("amane")
+    base("XDG_CONFIG_HOME", ".config").join("loki")
 }
 
-// where `amane target` saves the folder it was pointed at, kept per machine
+// where `loki target` saves the folder it was pointed at, kept per machine
 pub fn target_file() -> PathBuf {
     base("XDG_STATE_HOME", ".local/state")
-        .join("amane")
+        .join("loki")
         .join("config-path")
 }
 
-// where amane keeps the library, the generated project and build output
+// where loki keeps the library, the generated project and build output
 pub fn cache() -> PathBuf {
-    base("XDG_CACHE_HOME", ".cache").join("amane")
+    base("XDG_CACHE_HOME", ".cache").join("loki")
 }
 
-// the shell `amane compile` made, kept outside target so a clean doesn't remove it
+// the shell `loki compile` made, kept outside target so a clean doesn't remove it
 pub fn shell() -> PathBuf {
-    cache().join("amane-shell")
+    cache().join("loki-shell")
 }
 
 // the xdg variable wins when set, otherwise the usual folder inside home

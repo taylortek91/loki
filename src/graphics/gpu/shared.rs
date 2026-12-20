@@ -82,7 +82,7 @@ fn open(instance: &Instance, surface: &Surface) -> Shared {
     let info = adapter.get_info();
 
     eprintln!(
-        "amane: drawing with {} ({:?}, {:?})",
+        "loki: drawing with {} ({:?}, {:?})",
         info.name, info.backend, info.device_type
     );
 
@@ -95,10 +95,10 @@ fn open(instance: &Instance, surface: &Surface) -> Shared {
     let (device, queue) = wait(adapter.request_device(&descriptor)).expect("failed to open gpu");
 
     // one bad command only loses its frame, the default handler would panic and end the shell
-    device.on_uncaptured_error(Arc::new(|error| eprintln!("amane: gpu error: {error}")));
+    device.on_uncaptured_error(Arc::new(|error| eprintln!("loki: gpu error: {error}")));
 
     /*
-     * a driver reset or a gpu taken away loses every texture and pipeline; amane
+     * a driver reset or a gpu taken away loses every texture and pipeline; loki
      * cannot build them again yet, so it exits with a message instead of freezing
      */
     device.set_device_lost_callback(|reason, message| {
@@ -107,7 +107,7 @@ fn open(instance: &Instance, surface: &Surface) -> Shared {
             return;
         }
 
-        eprintln!("amane: lost the gpu ({message}), start the shell again");
+        eprintln!("loki: lost the gpu ({message}), start the shell again");
 
         process::exit(1);
     });

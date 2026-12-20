@@ -3,7 +3,7 @@ use std::env;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 
-/// one `amane ipc call`, ready to hand to a handler.
+/// one `loki ipc call`, ready to hand to a handler.
 pub struct IpcCall {
     pub(crate) name: String,
 
@@ -74,5 +74,5 @@ pub fn ipc_socket() -> PathBuf {
     let runtime_directory =
         env::var_os("XDG_RUNTIME_DIR").expect("failed to find socket: XDG_RUNTIME_DIR is not set");
 
-    PathBuf::from(runtime_directory).join("amane.sock")
+    PathBuf::from(runtime_directory).join("loki.sock")
 }

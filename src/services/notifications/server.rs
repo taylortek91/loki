@@ -37,7 +37,7 @@ fn answer(method: &Method) {
         "GetCapabilities" => send_capabilities(method),
         "GetServerInformation" => send_information(method),
 
-        // every call waits for an answer, even one amane does not know
+        // every call waits for an answer, even one loki does not know
         _ => method.reply(&[]),
     }
 }
@@ -137,8 +137,8 @@ fn send_capabilities(method: &Method) {
 
 fn send_information(method: &Method) {
     let information = [
-        Argument::from("amane"),
-        Argument::from("amane"),
+        Argument::from("loki"),
+        Argument::from("loki"),
         Argument::from(env!("CARGO_PKG_VERSION")),
         Argument::from("1.2"),
     ];

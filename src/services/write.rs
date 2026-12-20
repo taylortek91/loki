@@ -42,7 +42,7 @@ impl<S: 'static> Drop for Write<S> {
             return;
         }
 
-        // with AMANE_FRAMES, the frame log also says which service woke the windows
+        // with LOKI_FRAMES, the frame log also says which service woke the windows
         if timing::enabled() {
             eprintln!("change {}", any::type_name::<S>());
         }

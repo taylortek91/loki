@@ -84,7 +84,7 @@ pub(super) fn configure(surface: &Surface, adapter: &Adapter) -> SurfaceConfigur
         capabilities.alpha_modes[0]
     };
 
-    // amane waits for frame callbacks itself, so presenting should not wait again
+    // loki waits for frame callbacks itself, so presenting should not wait again
     let present_mode = if capabilities.present_modes.contains(&PresentMode::Mailbox) {
         PresentMode::Mailbox
     } else {

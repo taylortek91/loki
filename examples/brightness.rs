@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Brightness, Color, Full, Layer, LayerWindow, Parent, Rectangle, Row, Scroll, Service,
     Text, Vertical, children,
 };

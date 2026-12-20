@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use crate::{library, paths};
 
 // the binary cargo builds from the user's config
-pub const BINARY: &str = "amane-shell";
+pub const BINARY: &str = "loki-shell";
 
 // unpacks the library and writes the cargo project around the user's main.rs
 pub fn prepare() -> PathBuf {
@@ -30,10 +30,10 @@ pub fn prepare() -> PathBuf {
 
     write_if_changed(&project_folder.join("Cargo.toml"), manifest.as_bytes());
 
-    // rust-analyzer only finds amane through a Cargo.toml next to the user's src
+    // rust-analyzer only finds loki through a Cargo.toml next to the user's src
     write_if_changed(&paths::config().join("Cargo.toml"), manifest.as_bytes());
 
-    // the library's own lock file pins the versions amane was tested with
+    // the library's own lock file pins the versions loki was tested with
     let lock = fs::read(library_folder.join("Cargo.lock")).expect("failed to read library lock");
 
     clean_if_dependencies_changed(&lock, &project_folder);
@@ -119,12 +119,12 @@ fn hash_folder(root: &Path, folder: &Path, hasher: &mut DefaultHasher) {
 }
 
 /*
- * the dev build (the only one) optimises amane and its dependencies, drawing unoptimised
+ * the dev build (the only one) optimises loki and its dependencies, drawing unoptimised
  * is too slow for smooth animation; only the user's own crate stays
  * unoptimised, so a save still rebuilds quickly after the first build.
  * dependencies carry no debug info and the user's crate only line tables,
  * which keeps the binary small and the link on every save short.
- * dependencies skip incremental, they only rebuild when amane updates.
+ * dependencies skip incremental, they only rebuild when loki updates.
  * the empty workspace keeps cargo from joining a workspace in a parent folder
  */
 fn manifest(main: &str, library: &str) -> String {
@@ -139,7 +139,7 @@ name = \"{BINARY}\"
 path = '{main}'
 
 [dependencies]
-amane = {{ path = '{library}' }}
+loki = {{ path = '{library}' }}
 
 [profile.dev]
 debug = \"line-tables-only\"

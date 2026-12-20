@@ -1,4 +1,4 @@
-use amane::{App, Center, Color, Full, LayerWindow, Rectangle, Stack, Text, children};
+use loki::{App, Center, Color, Full, LayerWindow, Rectangle, Stack, Text, children};
 
 // a card with a badge laid over its corner
 fn main() {

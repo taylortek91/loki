@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # the flake's dev shell already lists every library amane links
+      # the flake's dev shell already lists every library loki links
       - uses: cachix/install-nix-action@v31
 
       # one style for the whole tree

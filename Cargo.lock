@@ -15,40 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
-name = "amane"
-version = "0.1.2"
-dependencies = [
- "fontconfig",
- "inotify",
- "libpulse-binding",
- "png",
- "resvg",
- "serde_json",
- "smithay-client-toolkit",
- "swash",
- "vello",
- "wayland-backend",
- "wayland-client",
- "wgpu",
- "zbus",
- "zune-jpeg",
-]
-
-[[package]]
-name = "amane-cli"
-version = "0.1.2"
-dependencies = [
- "amane",
-]
-
-[[package]]
-name = "amane-example"
-version = "0.1.0"
-dependencies = [
- "amane",
-]
-
-[[package]]
 name = "android_system_properties"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -919,6 +885,40 @@ name = "log"
 version = "0.4.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
+
+[[package]]
+name = "loki"
+version = "0.1.2"
+dependencies = [
+ "fontconfig",
+ "inotify",
+ "libpulse-binding",
+ "png",
+ "resvg",
+ "serde_json",
+ "smithay-client-toolkit",
+ "swash",
+ "vello",
+ "wayland-backend",
+ "wayland-client",
+ "wgpu",
+ "zbus",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "loki-cli"
+version = "0.1.2"
+dependencies = [
+ "loki",
+]
+
+[[package]]
+name = "loki-example"
+version = "0.1.0"
+dependencies = [
+ "loki",
+]
 
 [[package]]
 name = "memchr"

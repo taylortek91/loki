@@ -1,4 +1,4 @@
-// amane's half of every custom shader: it places the rectangle and hands uv to the user's half
+// loki's half of every custom shader: it places the rectangle and hands uv to the user's half
 
 struct Placement {
     // x, y, width and height of the rectangle before the transform

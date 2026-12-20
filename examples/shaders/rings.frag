@@ -1,4 +1,4 @@
-// amane adds the #version line and gives uv, size and time, write the result to color
+// loki adds the #version line and gives uv, size and time, write the result to color
 void main() {
     vec2 pixel = uv * size;
     vec2 center = size / 2.0;

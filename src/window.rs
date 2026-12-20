@@ -22,10 +22,10 @@ pub struct Window {
 }
 
 impl Window {
-    /// an empty window, titled "amane", 640 by 480 and resizable.
+    /// an empty window, titled "loki", 640 by 480 and resizable.
     pub fn new() -> Self {
         Self {
-            title: String::from("amane"),
+            title: String::from("loki"),
 
             width: 640.0,
             height: 480.0,

@@ -7,7 +7,7 @@ This page covers mouse and keyboard input: clicks, hover, scrolling, dragging, t
 ## Handling a click
 
 ```rust
-use amane::{App, Button, LayerWindow, Parent, Rectangle, Text};
+use loki::{App, Button, LayerWindow, Parent, Rectangle, Text};
 
 fn main() {
     App::new().window(view).run();
@@ -31,7 +31,7 @@ fn clicked(button: Button) {
 
 ## How input reaches a handler
 
-Input handlers are set on a `Rectangle`. Each frame, Amane remembers where every rectangle with a handler ended up. When you click, it finds the rectangle under the pointer and calls its handler.
+Input handlers are set on a `Rectangle`. Each frame, Loki remembers where every rectangle with a handler ended up. When you click, it finds the rectangle under the pointer and calls its handler.
 
 If rectangles overlap, the one drawn last gets the event. That's the innermost and topmost one: a button inside a panel gets the click, not the panel.
 
@@ -64,7 +64,7 @@ A `Scroll` is measured in lines, so a mouse wheel and a touchpad move things by 
 A handler can be a function, like `clicked` above, or a closure. A closure can carry values from the view into the handler:
 
 ```rust
-use amane::{App, Column, LayerWindow, Parent, Rectangle, Text, Widget};
+use loki::{App, Column, LayerWindow, Parent, Rectangle, Text, Widget};
 
 fn main() {
     App::new().window(view).run();
@@ -108,7 +108,7 @@ A hover effect needs state, because the view has to know whether the pointer is 
 ```rust
 use std::time::Duration;
 
-use amane::{App, Color, LayerWindow, Parent, Rectangle, Service};
+use loki::{App, Color, LayerWindow, Parent, Rectangle, Service};
 
 struct Hover {
     inside: bool,
@@ -153,9 +153,9 @@ Rectangle::new()
     .on_click(clicked)
 ```
 
-While the pointer is over the rectangle, it takes that look. The names are values you import from `amane`: `Default`, `Pointer` (a hand), `Text`, `Grab`, `Grabbing`, `Move`, `NotAllowed`, `Wait`, `Crosshair`, and the resize arrows `ResizeTop`, `ResizeBottom`, `ResizeLeft`, `ResizeRight`, `ResizeTopLeft`, `ResizeTopRight`, `ResizeBottomLeft`, `ResizeBottomRight`, `ResizeHorizontal`, and `ResizeVertical`.
+While the pointer is over the rectangle, it takes that look. The names are values you import from `loki`: `Default`, `Pointer` (a hand), `Text`, `Grab`, `Grabbing`, `Move`, `NotAllowed`, `Wait`, `Crosshair`, and the resize arrows `ResizeTop`, `ResizeBottom`, `ResizeLeft`, `ResizeRight`, `ResizeTopLeft`, `ResizeTopRight`, `ResizeBottomLeft`, `ResizeBottomRight`, `ResizeHorizontal`, and `ResizeVertical`.
 
-`Text` the cursor and `Text` the widget share a name, and both come from `amane`. Rust tells them apart by how they're used. If you'd rather be explicit, write `Cursor::Text`.
+`Text` the cursor and `Text` the widget share a name, and both come from `loki`. Rust tells them apart by how they're used. If you'd rather be explicit, write `Cursor::Text`.
 
 A `TextInput` shows the text cursor on its own.
 
@@ -170,7 +170,7 @@ Keys go to a window, not a widget. First the window has to ask for keyboard focu
 ```rust
 use std::process;
 
-use amane::{App, Key, Keyboard, LayerWindow, Text};
+use loki::{App, Key, Keyboard, LayerWindow, Text};
 
 fn main() {
     App::new().window(view).run();
@@ -200,7 +200,7 @@ fn key_pressed(key: Key) {
 - `Enter`, `Escape`, `Tab`, `BackTab` (Shift+Tab), `Backspace`, `Space`
 - `Up`, `Down`, `Left`, `Right`, `Home`, `End`
 - `BackTab`: Shift+Tab
-- `Other`: any key Amane has no name for yet
+- `Other`: any key Loki has no name for yet
 
 ### Focusable widgets
 
@@ -232,6 +232,6 @@ A focused `TextInput` takes keys before the window does, because typing should t
 
 ## Terms
 
-- **Handler:** a function Amane calls when an event happens.
+- **Handler:** a function Loki calls when an event happens.
 - **Target:** the area a rectangle with handlers took up in the last frame.
 - **Keyboard focus:** the window the compositor sends keys to.

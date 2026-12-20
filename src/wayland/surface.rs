@@ -109,7 +109,7 @@ pub struct OpenWindow {
 
     pub frame_requested: bool,
 
-    // when the last frame started drawing, for AMANE_FRAMES
+    // when the last frame started drawing, for LOKI_FRAMES
     pub last_frame: Option<Instant>,
 
     // the services the last view read, a change to any of them draws the window again
@@ -261,7 +261,7 @@ impl View {
 }
 
 impl Content {
-    // the name AMANE_FRAMES logs the window under
+    // the name LOKI_FRAMES logs the window under
     pub fn name(&self) -> &'static str {
         match self {
             Content::Layer(window) => window.namespace,

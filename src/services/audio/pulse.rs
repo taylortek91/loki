@@ -237,7 +237,7 @@ impl Connection {
     fn open() -> Option<Self> {
         let mainloop = Mainloop::new()?;
 
-        let mut context = Context::new(&mainloop, "amane")?;
+        let mut context = Context::new(&mainloop, "loki")?;
 
         context.connect(None, FlagSet::NOFLAGS, None).ok()?;
 

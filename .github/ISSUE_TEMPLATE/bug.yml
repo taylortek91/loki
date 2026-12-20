@@ -30,7 +30,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Amane version or commit
+      label: Loki version or commit
       placeholder: 0.1.0 or 00b8a42
     validations:
       required: true

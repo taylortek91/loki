@@ -1,40 +1,40 @@
-# The amane Command
+# The loki Command
 
 | Command | What it does |
 |---|---|
-| `amane new` | Asks where your shell should go (Enter for `~/.config/amane`), then creates `src/main.rs` there from a template, plus a `Cargo.toml` for your editor. Never overwrites an existing shell file. |
-| `amane new <folder>` | Same, in that folder, without asking. Amane remembers the folder, like `amane target`. |
-| `amane new [folder] --example` | Creates a full example bar instead, split over several files, with workspace buttons for each monitor. Never overwrites an existing file. |
-| `amane target <folder>` | Points Amane at a shell that already exists somewhere else, for example after moving it or cloning your dotfiles. The folder needs a `src/main.rs`. |
-| `amane target` | Prints the folder Amane builds your shell from. |
-| `amane dev` | Builds your shell, starts it, and rebuilds and restarts it on every save. |
-| `amane compile` | Builds your shell and saves it as `~/.cache/amane/amane-shell`, without starting it. |
-| `amane compile --restart` | Same as `amane compile`, then restarts the running shell with the new build, like `amane restart`. Restarts nothing if the build fails. |
-| `amane run` | Starts the shell `amane compile` saved in the background and gives your terminal back, so closing the terminal doesn't stop it. Never builds. Stops with an error if a shell is already running. |
-| `amane restart` | Stops the shell `amane run` started, then starts the one `amane compile` saved. Starts it anyway if none was running. Leaves the shell from `amane dev` alone. |
-| `amane clean` | Deletes the build output in `~/.cache/amane/project/`. Keeps the compiled shell, so `amane run` still works. Asks before deleting. |
-| `amane clean --yes` | Same as `amane clean`, without asking first. |
-| `amane ipc call <name> [arguments...]` | Calls a handler in the running shell. See [IPC](ipc.md). |
+| `loki new` | Asks where your shell should go (Enter for `~/.config/loki`), then creates `src/main.rs` there from a template, plus a `Cargo.toml` for your editor. Never overwrites an existing shell file. |
+| `loki new <folder>` | Same, in that folder, without asking. Loki remembers the folder, like `loki target`. |
+| `loki new [folder] --example` | Creates a full example bar instead, split over several files, with workspace buttons for each monitor. Never overwrites an existing file. |
+| `loki target <folder>` | Points Loki at a shell that already exists somewhere else, for example after moving it or cloning your dotfiles. The folder needs a `src/main.rs`. |
+| `loki target` | Prints the folder Loki builds your shell from. |
+| `loki dev` | Builds your shell, starts it, and rebuilds and restarts it on every save. |
+| `loki compile` | Builds your shell and saves it as `~/.cache/loki/loki-shell`, without starting it. |
+| `loki compile --restart` | Same as `loki compile`, then restarts the running shell with the new build, like `loki restart`. Restarts nothing if the build fails. |
+| `loki run` | Starts the shell `loki compile` saved in the background and gives your terminal back, so closing the terminal doesn't stop it. Never builds. Stops with an error if a shell is already running. |
+| `loki restart` | Stops the shell `loki run` started, then starts the one `loki compile` saved. Starts it anyway if none was running. Leaves the shell from `loki dev` alone. |
+| `loki clean` | Deletes the build output in `~/.cache/loki/project/`. Keeps the compiled shell, so `loki run` still works. Asks before deleting. |
+| `loki clean --yes` | Same as `loki clean`, without asking first. |
+| `loki ipc call <name> [arguments...]` | Calls a handler in the running shell. See [IPC](ipc.md). |
 
 ## Where things live
 
-- **Your shell:** `~/.config/amane/src/`, or the folder you gave `amane new` or `amane target`. `main.rs` is the entry point. You can add more files next to it and load them with `mod`, like in any Rust program.
-- **Which folder:** `amane target` prints it. A folder other than the default is saved in `~/.local/state/amane/config-path`, per machine, so it stays out of your dotfiles. Run `amane target` again on each new machine.
-- **Editor support:** `Cargo.toml` next to your `src/`. `amane new` writes it and every build refreshes it, so rust-analyzer finds Amane and completes its types in any editor. Don't edit it. It holds paths for this machine only, so if you keep your shell in git, ignore `Cargo.toml`, `Cargo.lock` and `target/`.
-- **Build files:** `~/.cache/amane/`.
-  - `library/` holds the copy of Amane unpacked from the command.
+- **Your shell:** `~/.config/loki/src/`, or the folder you gave `loki new` or `loki target`. `main.rs` is the entry point. You can add more files next to it and load them with `mod`, like in any Rust program.
+- **Which folder:** `loki target` prints it. A folder other than the default is saved in `~/.local/state/loki/config-path`, per machine, so it stays out of your dotfiles. Run `loki target` again on each new machine.
+- **Editor support:** `Cargo.toml` next to your `src/`. `loki new` writes it and every build refreshes it, so rust-analyzer finds Loki and completes its types in any editor. Don't edit it. It holds paths for this machine only, so if you keep your shell in git, ignore `Cargo.toml`, `Cargo.lock` and `target/`.
+- **Build files:** `~/.cache/loki/`.
+  - `library/` holds the copy of Loki unpacked from the command.
   - `project/` holds the Cargo project generated around your `main.rs`.
   - `project/target/` holds the build output.
-  - `amane-shell` is the shell `amane compile` saved, the one `amane run` starts.
+  - `loki-shell` is the shell `loki compile` saved, the one `loki run` starts.
 
 These paths follow `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` when they're set.
 
 You never edit anything in the cache folder. Deleting it is safe. The next build makes it again, from scratch.
 
-`project/` is the big one, often close to 1 GB. It only makes rebuilds fast, and your shell never reads it. Run `amane clean` to delete it. It asks first, because the next `amane compile` or `amane dev` then builds everything again from scratch, which takes a few minutes. To build and shrink in one go without the question:
+`project/` is the big one, often close to 1 GB. It only makes rebuilds fast, and your shell never reads it. Run `loki clean` to delete it. It asks first, because the next `loki compile` or `loki dev` then builds everything again from scratch, which takes a few minutes. To build and shrink in one go without the question:
 
 ```sh
-amane compile && amane clean --yes
+loki compile && loki clean --yes
 ```
 
 ## Splitting your shell into files
@@ -42,7 +42,7 @@ amane compile && amane clean --yes
 `main.rs` can load other files the usual Rust way:
 
 ```text
-~/.config/amane/src/
+~/.config/loki/src/
 ├── main.rs
 ├── bar.rs
 └── clock.rs
@@ -53,29 +53,29 @@ amane compile && amane clean --yes
 mod bar;
 mod clock;
 
-use amane::App;
+use loki::App;
 
 fn main() {
     App::new().window(bar::view).run();
 }
 ```
 
-`amane dev` watches the whole `src/` folder, so saving any of these files triggers a rebuild.
+`loki dev` watches the whole `src/` folder, so saving any of these files triggers a rebuild.
 
 ## How your shell is built
 
-`amane dev` and `amane compile` share one build, so the build output is only kept on disk once.
+`loki dev` and `loki compile` share one build, so the build output is only kept on disk once.
 
 | | Optimized |
 |---|---|
 | Your code | no, so a save rebuilds in seconds |
-| Amane and its dependencies | yes |
+| Loki and its dependencies | yes |
 
-Amane is always optimized, because unoptimized drawing is too slow for smooth animation. Your own code only describes the shell and Amane does the heavy work, so leaving your code unoptimized keeps rebuilds quick without slowing the shell down.
+Loki is always optimized, because unoptimized drawing is too slow for smooth animation. Your own code only describes the shell and Loki does the heavy work, so leaving your code unoptimized keeps rebuilds quick without slowing the shell down.
 
 ## Dependencies
 
-Your shell's `Cargo.toml` is generated for you on every build, and it only depends on `amane`. That means you can't add other crates to your shell yet.
+Your shell's `Cargo.toml` is generated for you on every build, and it only depends on `loki`. That means you can't add other crates to your shell yet.
 
 Most of what a shell needs is in the library already:
 
@@ -83,4 +83,4 @@ Most of what a shell needs is in the library already:
 - running commands and reading their output, through [Commands and Files](processes.md)
 - file watching, D-Bus, and IPC
 
-For anything else, like the current time, run a command with `amane::output` (for example `date +%H:%M`).
+For anything else, like the current time, run a command with `loki::output` (for example `date +%H:%M`).

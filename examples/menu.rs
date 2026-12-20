@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use amane::{
+use loki::{
     App, Color, Full, Layer, LayerWindow, Menu, MenuEvent, MenuItem, Parent, Popup, Rectangle,
     Service, Text, Vertical,
 };

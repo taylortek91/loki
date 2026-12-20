@@ -1,6 +1,4 @@
-use amane::{
-    App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Row, Text, Tooltip, Vertical,
-};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Row, Text, Tooltip, Vertical};
 
 // a bar whose buttons explain themselves after the pointer rests on them
 fn main() {
@@ -8,7 +6,7 @@ fn main() {
 }
 
 fn bar() -> LayerWindow {
-    let mut buttons: Vec<Box<dyn amane::Widget>> = Vec::new();
+    let mut buttons: Vec<Box<dyn loki::Widget>> = Vec::new();
 
     for (label, hint) in [
         ("Copy", "Copy the selection"),
@@ -21,7 +19,7 @@ fn bar() -> LayerWindow {
                 .height(24.0)
                 .radius(6.0)
                 .fill("#313244")
-                .align_child(amane::Align::Center, amane::Align::Center)
+                .align_child(loki::Align::Center, loki::Align::Center)
                 .tooltip(hint)
                 .child(Text::new(label).size(14.0).color(Color::WHITE)),
         ));
@@ -32,7 +30,7 @@ fn bar() -> LayerWindow {
         .height(36.0)
         .anchor_vertical(Vertical::Top)
         .layer(Layer::Top)
-        .namespace("amane-tooltips")
+        .namespace("loki-tooltips")
         .child(
             Rectangle::new()
                 .width(Parent)

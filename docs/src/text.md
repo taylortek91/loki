@@ -5,7 +5,7 @@
 ## Drawing text
 
 ```rust
-use amane::{App, Color, LayerWindow, Text};
+use loki::{App, Color, LayerWindow, Text};
 
 fn main() {
     App::new().window(view).run();
@@ -45,7 +45,7 @@ App::new().font("Inter").window(view).run()   // the default for all text
 Text::new("12:00").font("JetBrains Mono")      // just this text
 ```
 
-If a letter isn't in the font, like Japanese text in a Latin font, Amane looks for it in Noto Sans, then in Noto Sans CJK JP. A letter no installed font has is skipped.
+If a letter isn't in the font, like Japanese text in a Latin font, Loki looks for it in Noto Sans, then in Noto Sans CJK JP. A letter no installed font has is skipped.
 
 ## Weight
 
@@ -97,7 +97,7 @@ Text::new("\u{f240}").font("Symbols Nerd Font").size(18.0).tight()
 ## Example
 
 ```rust
-use amane::{App, Column, LayerWindow, Text, Weight, children};
+use loki::{App, Column, LayerWindow, Text, Weight, children};
 
 fn main() {
     App::new().window(view).run();

@@ -1,13 +1,13 @@
 # Lock Screen
 
-Amane can lock your session with a lock screen you design yourself, and check the password through PAM, like your login screen does.
+Loki can lock your session with a lock screen you design yourself, and check the password through PAM, like your login screen does.
 
 Your compositor must support the **ext-session-lock** protocol. niri, Hyprland, and Sway do.
 
 ## A lock screen
 
 ```rust
-use amane::{
+use loki::{
     App, Center, Color, Column, LayerWindow, Lock, Monitor, Parent, Rectangle, Service, Text,
     TextInput, children,
 };
@@ -88,14 +88,14 @@ fn main() {
 Then lock from a keybind, or from swayidle or hypridle:
 
 ```sh
-amane ipc call lock
+loki ipc call lock
 ```
 
 For niri:
 
 ```kdl
 binds {
-    Mod+Alt+L { spawn "amane" "ipc" "call" "lock"; }
+    Mod+Alt+L { spawn "loki" "ipc" "call" "lock"; }
 }
 ```
 

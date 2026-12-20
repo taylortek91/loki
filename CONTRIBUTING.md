@@ -1,6 +1,6 @@
-# Contributing to Amane
+# Contributing to Loki
 
-Thanks for your interest in Amane.
+Thanks for your interest in Loki.
 It's a small project, so please keep issues and pull requests small and clear.
 
 ## LLM Rules
@@ -26,7 +26,7 @@ Blank issues are turned off, because I can't work on an issue without details.
 "Add support for compositor X" can mean two different things.
 
 Showing windows works on any compositor that supports wlr-layer-shell.
-If yours does, Amane already runs there.
+If yours does, Loki already runs there.
 GNOME doesn't support it.
 
 Compositor-specific services, like workspaces, need code for each compositor's own IPC.
@@ -42,7 +42,7 @@ For these, say which service you need and link the compositor's IPC documentatio
 
 ### Building and testing
 
-With Nix, `nix develop` gives you every library Amane links.
+With Nix, `nix develop` gives you every library Loki links.
 Without Nix, `./install.sh` installs them (see the [README](README.md)).
 
 The tests that CI runs don't need a compositor:

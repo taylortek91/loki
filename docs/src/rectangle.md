@@ -5,7 +5,7 @@
 ## A rounded rectangle
 
 ```rust
-use amane::{App, LayerWindow, Rectangle};
+use loki::{App, LayerWindow, Rectangle};
 
 fn main() {
     App::new().window(view).run();
@@ -81,7 +81,7 @@ Each stop is a position from 0 to 1 and a color. A linear gradient also takes an
 A rectangle filled with `Mask` paints nothing. Instead, it cuts its shape out of the nearest rectangle around it:
 
 ```rust
-use amane::{App, Center, Full, LayerWindow, Mask, Parent, Rectangle};
+use loki::{App, Center, Full, LayerWindow, Mask, Parent, Rectangle};
 
 fn main() {
     App::new().window(view).run();
@@ -143,7 +143,7 @@ The child moves with its rectangle.
 Putting it together:
 
 ```rust
-use amane::{App, Center, Color, LayerWindow, Pointer, Rectangle, Shadow, Text};
+use loki::{App, Center, Color, LayerWindow, Pointer, Rectangle, Shadow, Text};
 
 fn main() {
     App::new().window(view).run();

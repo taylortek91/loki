@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Audio, AudioApp, Color, Column, Full, Layer, LayerWindow, Parent, Rectangle, Row, Scroll,
     Service, Text, Vertical, Widget, children,
 };

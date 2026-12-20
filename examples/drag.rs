@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use amane::{
+use loki::{
     Align, App, Center, Color, Drag, Full, Key, Keyboard, Layer, LayerWindow, Parent, Rectangle,
     Row, Service, Stack, Text, Vertical, Widget,
 };
@@ -131,7 +131,7 @@ fn view() -> LayerWindow {
         } else {
             Keyboard::OnDemand
         })
-        .namespace("amane-drag")
+        .namespace("loki-drag")
         .on_key(|key| {
             // escape calls the drag off, the chip goes back
             if key == Key::Escape {

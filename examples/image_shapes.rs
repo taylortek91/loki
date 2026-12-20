@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     Align, App, Center, Color, Column, Horizontal, Image, Layer, LayerWindow, Path, Rectangle, Row,
     Text, Vertical, Widget,
 };
@@ -86,7 +86,7 @@ fn view() -> LayerWindow {
     let circle = Rectangle::new()
         .width(140.0)
         .height(140.0)
-        .mask(amane::Circle::new().center(70.0, 70.0).radius(70.0))
+        .mask(loki::Circle::new().center(70.0, 70.0).radius(70.0))
         .fill(picture());
 
     let starred = Rectangle::new()
@@ -103,7 +103,7 @@ fn view() -> LayerWindow {
         .squircle()
         .border_gradient(
             3.0,
-            amane::Gradient::linear(90.0, [(0.0, "#89b4fa"), (1.0, "#f38ba8")]),
+            loki::Gradient::linear(90.0, [(0.0, "#89b4fa"), (1.0, "#f38ba8")]),
         )
         .padding(6.0)
         .fill("#1e1e2e")
@@ -124,11 +124,11 @@ fn view() -> LayerWindow {
         .anchor_vertical(Vertical::Middle)
         .anchor_horizontal(Horizontal::Middle)
         .layer(Layer::Top)
-        .namespace("amane-image-shapes")
+        .namespace("loki-image-shapes")
         .child(
             Rectangle::new()
-                .width(amane::Parent)
-                .height(amane::Parent)
+                .width(loki::Parent)
+                .height(loki::Parent)
                 .fill("#11111b")
                 .padding(20.0)
                 .align_child(Center, Center)

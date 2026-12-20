@@ -1,6 +1,6 @@
 # Architecture
 
-This file explains how Amane works: the general idea, what happens in one frame, where each part lives, and the rules the code depends on.
+This file explains how Loki works: the general idea, what happens in one frame, where each part lives, and the rules the code depends on.
 If you want to contribute, I recommend reading this first.
 
 I name modules and types here instead of line numbers, so this file doesn't go out of date every time the code moves.
@@ -16,11 +16,11 @@ This is called *retained mode*.
 The catch is that you now have two copies of the truth: what the backend knows, and what the widget remembers.
 You have to keep them in sync yourself, and that sync code is where most bugs live.
 
-Amane's widgets don't remember *anything*(tho, it will be in the future. cus I'm planning a hybrid retained mode later.).
+Loki's widgets don't remember *anything*(tho, it will be in the future. cus I'm planning a hybrid retained mode later.).
 A view is a plain function that builds the whole window from scratch:
 
 ```rust
-use amane::{Battery, Full, LayerWindow, Service, Text};
+use loki::{Battery, Full, LayerWindow, Service, Text};
 
 fn view() -> LayerWindow {
     let battery = Battery::read();
@@ -33,7 +33,7 @@ fn view() -> LayerWindow {
 ```
 
 This is called *immediate mode*.
-When something a window shows changes, Amane runs that window's view again, draws the new tree, and throws the old one away.
+When something a window shows changes, Loki runs that window's view again, draws the new tree, and throws the old one away.
 The first draw and every update go through the same code, so the screen can't drift away from the data.
 
 So nothing you put in a widget survives to the next frame.
@@ -45,7 +45,7 @@ Your widget tree is small, and building it costs very little next to drawing it.
 
 I came to this after writing a Quickshell config.
 My volume slider was jaggy because it waited for the backend to send the new volume back, so I had to keep the dragged value and the real one from fighting each other.
-In Amane, the dragged value is just a variable your view reads.
+In Loki, the dragged value is just a variable your view reads.
 There's no widget holding a second copy that you have to keep in sync.
 
 ## Startup
@@ -53,9 +53,9 @@ There's no widget holding a second copy that you have to keep in sync.
 `App::new()` collects your view functions (`window`, `window_per_monitor`, `normal_window` and `lock`) and your IPC handlers.
 Nothing happens until `App::run()`, which hands everything to `WaylandApp::new` in `src/wayland.rs`.
 
-`WaylandApp::new` connects to the compositor and binds the protocols Amane needs, through smithay-client-toolkit (SCTK).
+`WaylandApp::new` connects to the compositor and binds the protocols Loki needs, through smithay-client-toolkit (SCTK).
 The compositor, wlr-layer-shell, xdg-shell and shm are required, so a missing one is a panic.
-Everything else is optional, and Amane works without it.
+Everything else is optional, and Loki works without it.
 
 Then the windows open.
 Per-monitor windows wait until the compositor has described each monitor.
@@ -130,7 +130,7 @@ Widgets call methods like `rectangle`, `border` and `text`, and each one pushes 
 The `Gpu` in `src/graphics/gpu.rs` draws that list.
 Every window has its own `Gpu`, but they all share one GPU device, so the driver doesn't switch contexts and shaders compile only once.
 
-Rectangles, borders, letters and images go to Amane's own quad pipeline (`quads.wgsl`), because that's most of what a shell draws and plain triangles are fast.
+Rectangles, borders, letters and images go to Loki's own quad pipeline (`quads.wgsl`), because that's most of what a shell draws and plain triangles are fast.
 Everything else (paths, strokes, gradients, shadows) goes to vello.
 To keep the order right, whichever engine was collecting work draws it before the other one takes over.
 
@@ -161,12 +161,12 @@ Control calls from input handlers, like `Audio::set_volume`, go to one shared wo
 
 To add a compositor, you add one file in `src/compositor/`, its environment variable in `running()`, and one arm in each of the two `match`es (`listen` and `focus_workspace`).
 
-## The amane CLI
+## The loki CLI
 
-The `amane` command in `cli/` builds and runs your shell.
-It carries a copy of `src/` inside itself and unpacks it into `~/.cache/amane/library`, so your shell always builds against the library that came with your `amane` binary.
+The `loki` command in `cli/` builds and runs your shell.
+It carries a copy of `src/` inside itself and unpacks it into `~/.cache/loki/library`, so your shell always builds against the library that came with your `loki` binary.
 
-`amane dev` rebuilds on every save, and keeps the old shell running while a build fails.
+`loki dev` rebuilds on every save, and keeps the old shell running while a build fails.
 
 ## Where things live
 
@@ -220,8 +220,8 @@ src/
 ├── process.rs         spawn, output, lines
 ├── files.rs           watch_file, through inotify
 ├── allocator.rs       glibc allocator limits for image decoding
-└── timing.rs          AMANE_FRAMES frame logging
-cli/                   the amane command: new, target, dev, compile, run, restart, clean, ipc call
+└── timing.rs          LOKI_FRAMES frame logging
+cli/                   the loki command: new, target, dev, compile, run, restart, clean, ipc call
 examples/              one small program per feature
 ```
 
@@ -263,7 +263,7 @@ If the shell can't start, like when a Wayland protocol it needs is missing, it p
 Once it's running, failures don't take it down.
 A D-Bus call that fails returns `Value::Nothing`, a Service whose `listen` panics restarts after 5 seconds, a worker job that panics loses only that call, and a GPU error only loses its frame.
 
-Set `AMANE_FRAMES=1` to print one line per frame, with how long each step took and which Service woke the window.
+Set `LOKI_FRAMES=1` to print one line per frame, with how long each step took and which Service woke the window.
 
 The library tests don't need a compositor, so CI runs them on every push with `nix develop -c cargo test --lib`.
 Add a layout test in `src/frame.rs` when you change layout, and a parse test when you add a compositor backend.

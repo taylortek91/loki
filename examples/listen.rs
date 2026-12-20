@@ -1,6 +1,6 @@
 use std::io;
 
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
 
 // shows the last line typed into the terminal that started the bar
 struct Typed {

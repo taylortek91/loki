@@ -5,7 +5,7 @@
 ## A themed bar
 
 ```rust
-use amane::{App, Full, LayerWindow, Palette, Parent, Rectangle, Service, Text};
+use loki::{App, Full, LayerWindow, Palette, Parent, Rectangle, Service, Text};
 
 fn main() {
     Palette::write().open("/home/you/Pictures/wall.jpg", 16);
@@ -69,9 +69,9 @@ fn main() {
 ```
 
 ```sh
-amane ipc call wallpaper ~/Pictures/new.jpg
+loki ipc call wallpaper ~/Pictures/new.jpg
 ```
 
-Here `~` works, because your shell (fish, bash, zsh) expands it before `amane` sees it.
+Here `~` works, because your shell (fish, bash, zsh) expands it before `loki` sees it.
 
 `open` reads the image on the spot, and IPC handlers run on the thread that draws, so the shell pauses for a moment on a very large image. If that bothers you, have your wallpaper script copy the new image over one fixed path instead, and `open` that path once in `main`. The Palette notices the change on its own and reads it on a background thread.

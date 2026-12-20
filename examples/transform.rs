@@ -1,4 +1,4 @@
-use amane::{App, Color, LayerWindow, Pointer, Rectangle, Row, children};
+use loki::{App, Color, LayerWindow, Pointer, Rectangle, Row, children};
 
 fn main() {
     App::new().window(view).run();

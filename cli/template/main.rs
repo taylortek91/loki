@@ -1,4 +1,4 @@
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
 
 fn main() {
     App::new().window(view).run();

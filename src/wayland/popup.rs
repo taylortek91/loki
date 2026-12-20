@@ -56,7 +56,7 @@ impl WaylandState {
     // a popup beside the pointer, the way a menu opens where it was clicked
     fn open_popup(&mut self, name: &'static str, view: fn() -> Window) {
         let Some((parent_surface, x, y)) = self.pointer_at.clone() else {
-            eprintln!("amane: open_popup needs the pointer over a window, and it was nowhere");
+            eprintln!("loki: open_popup needs the pointer over a window, and it was nowhere");
 
             return;
         };
@@ -80,7 +80,7 @@ impl WaylandState {
             });
 
         let Some(parent) = parent else {
-            eprintln!("amane: open_popup found no window under the pointer");
+            eprintln!("loki: open_popup found no window under the pointer");
 
             return;
         };
@@ -91,7 +91,7 @@ impl WaylandState {
         let height = window.height.max(1.0) as i32;
 
         let Ok(positioner) = XdgPositioner::new(&self.xdg_shell) else {
-            eprintln!("amane: the compositor has no xdg positioner");
+            eprintln!("loki: the compositor has no xdg positioner");
 
             return;
         };
@@ -124,7 +124,7 @@ impl WaylandState {
         let Ok(popup) =
             Popup::from_surface(parent_xdg, &positioner, &self.qh, surface, &self.xdg_shell)
         else {
-            eprintln!("amane: the compositor refused the popup");
+            eprintln!("loki: the compositor refused the popup");
 
             return;
         };

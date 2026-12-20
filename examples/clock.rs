@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
 
 struct Clock {
     time: String,
@@ -27,7 +27,7 @@ impl Service for Clock {
 }
 
 fn read_time() -> String {
-    amane::output("date +%H:%M:%S")
+    loki::output("date +%H:%M:%S")
 }
 
 fn main() {

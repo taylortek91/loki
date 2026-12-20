@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use amane::{App, Color, LayerWindow, Point, Rectangle};
+use loki::{App, Color, LayerWindow, Point, Rectangle};
 
 const TRACK_WIDTH: f32 = 300.0;
 const TRACK_HEIGHT: f32 = 24.0;

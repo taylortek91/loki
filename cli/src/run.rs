@@ -2,23 +2,23 @@ use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, ExitCode, Stdio};
 
-use amane::ipc_socket;
+use loki::ipc_socket;
 
 use crate::paths;
 
-// only starts what `amane compile` made, building is always the user's choice
+// only starts what `loki compile` made, building is always the user's choice
 pub fn run() -> ExitCode {
     let shell = paths::shell();
 
     if !shell.exists() {
-        eprintln!("no compiled shell yet, run `amane compile` first");
+        eprintln!("no compiled shell yet, run `loki compile` first");
 
         return ExitCode::FAILURE;
     }
 
     // the shell's own "already running" error goes to /dev/null, so it is checked here
     if UnixStream::connect(ipc_socket()).is_ok() {
-        eprintln!("amane is already running, use `amane restart` to restart it");
+        eprintln!("loki is already running, use `loki restart` to restart it");
 
         return ExitCode::FAILURE;
     }

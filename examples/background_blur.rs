@@ -1,4 +1,4 @@
-use amane::{App, Color, Horizontal, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Horizontal, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
 
 /*
  * a translucent panel with real backdrop blur: the compositor blurs what is
@@ -17,7 +17,7 @@ fn view() -> LayerWindow {
         .anchor_vertical(Vertical::Middle)
         .anchor_horizontal(Horizontal::Middle)
         .layer(Layer::Top)
-        .namespace("amane-glass")
+        .namespace("loki-glass")
         .background_blur()
         .child(
             Rectangle::new()

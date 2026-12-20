@@ -5,7 +5,7 @@ Images are drawn as a rectangle's fill. This page covers fitting them, loading t
 ## An image fill
 
 ```rust
-use amane::{App, Image, LayerWindow, Rectangle};
+use loki::{App, Image, LayerWindow, Rectangle};
 
 fn main() {
     App::new().window(view).run();
@@ -41,7 +41,7 @@ The image fills the rectangle, follows its rounded corners, and works with `bord
 
 ## How images load
 
-Decoding a big image takes long enough to drop frames, so Amane decodes on a separate thread:
+Decoding a big image takes long enough to drop frames, so Loki decodes on a separate thread:
 
 1. The first time a view asks for a file, the rectangle is drawn without the image, and decoding starts.
 2. When decoding finishes, the windows waiting for that image redraw, now with the image.

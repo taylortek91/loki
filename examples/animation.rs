@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use amane::{
+use loki::{
     Animation, App, Button, Color, Easing, Horizontal, Layer, LayerWindow, Margin, Parent,
     Rectangle, Service, Text, Vertical,
 };
@@ -92,7 +92,7 @@ fn panel_clicked(_: Button) {
     panel.color.to(color);
 }
 
-// `amane ipc call toggle` slides the panel out of the top edge, and back in the next time
+// `loki ipc call toggle` slides the panel out of the top edge, and back in the next time
 fn toggle(_: &[String]) -> String {
     let mut panel = Panel::write();
 

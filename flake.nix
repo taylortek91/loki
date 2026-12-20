@@ -14,7 +14,7 @@
         inherit system;
       };
 
-      # amane links these, both when the cli is built and when it builds a shell
+      # loki links these, both when the cli is built and when it builds a shell
       libraries = with pkgs; [
         fontconfig
         freetype
@@ -28,14 +28,14 @@
     in
     {
       packages.${system}.default = pkgs.rustPlatform.buildRustPackage {
-        pname = "amane";
+        pname = "loki";
         version = "0.1.2";
 
         src = ./.;
 
         cargoLock.lockFile = ./Cargo.lock;
 
-        cargoBuildFlags = [ "-p" "amane-cli" ];
+        cargoBuildFlags = [ "-p" "loki-cli" ];
 
         # the workspace tests need a running compositor
         doCheck = false;
@@ -50,7 +50,7 @@
         # the cli runs cargo on the user's config, so it carries its own toolchain;
         # pam is linked by name rather than found through pkg-config, so it needs a search path
         postFixup = with pkgs; ''
-          wrapProgram $out/bin/amane \
+          wrapProgram $out/bin/loki \
             --prefix PATH : ${lib.makeBinPath [ cargo rustc pkg-config stdenv.cc ]} \
             --prefix PKG_CONFIG_PATH : ${lib.makeSearchPathOutput "dev" "lib/pkgconfig" libraries} \
             --prefix LIBRARY_PATH : ${lib.makeLibraryPath [ linux-pam ]} \

@@ -1,4 +1,4 @@
-use amane::{
+use loki::{
     App, Center, Color, Menu, MenuEvent, MenuItem, Parent, Rectangle, Text, Window, open_popup,
 };
 
@@ -49,8 +49,8 @@ fn menu_popup() -> Window {
                     .on_select(|| println!("quit")),
             )
             .on_event(|event| match event {
-                MenuEvent::Select(_) => amane::close_window("context menu"),
-                MenuEvent::Dismiss => amane::close_window("context menu"),
+                MenuEvent::Select(_) => loki::close_window("context menu"),
+                MenuEvent::Dismiss => loki::close_window("context menu"),
             }),
     )
 }

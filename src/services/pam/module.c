@@ -13,7 +13,7 @@ int pam_sm_authenticate(pam_handle_t *handle, int flags, int count, const char *
         const void *user = NULL;
         int status = pam_get_item(handle, PAM_USER, &user);
         if (status != PAM_SUCCESS) return status;
-        return user && !strcmp(user, "amane-test-user") ? PAM_SUCCESS : PAM_AUTH_ERR;
+        return user && !strcmp(user, "loki-test-user") ? PAM_SUCCESS : PAM_AUTH_ERR;
     }
     if (!strcmp(mode, "success") || !strcmp(mode, "account-denied")) return PAM_SUCCESS;
 

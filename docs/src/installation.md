@@ -1,21 +1,21 @@
 # Installation
 
-Amane comes as one command, `amane`. The command carries a full copy of the library inside it. It builds your shell from your config folder, so you never set up a Cargo project yourself.
+Loki comes as one command, `loki`. The command carries a full copy of the library inside it. It builds your shell from your config folder, so you never set up a Cargo project yourself.
 
 ## NixOS
 
-The repository is a flake. Its package wraps `amane` with everything it needs at build time (cargo, rustc, pkg-config, and the system libraries), so there's nothing else to install.
+The repository is a flake. Its package wraps `loki` with everything it needs at build time (cargo, rustc, pkg-config, and the system libraries), so there's nothing else to install.
 
 To try it without installing:
 
 ```sh
-nix run github:MystiaFin/amane -- new
+nix run github:taylortek91/loki -- new
 ```
 
 To install it for your user:
 
 ```sh
-nix profile install github:MystiaFin/amane
+nix profile install github:taylortek91/loki
 ```
 
 To install it system-wide, add it to your flake inputs:
@@ -24,19 +24,19 @@ To install it system-wide, add it to your flake inputs:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    amane = {
-      url = "github:MystiaFin/amane";
+    loki = {
+      url = "github:taylortek91/loki";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { nixpkgs, amane, ... }: {
+  outputs = { nixpkgs, loki, ... }: {
     nixosConfigurations.your-host = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
         ./configuration.nix
         {
-          environment.systemPackages = [ amane.packages.x86_64-linux.default ];
+          environment.systemPackages = [ loki.packages.x86_64-linux.default ];
         }
       ];
     };
@@ -46,7 +46,7 @@ To install it system-wide, add it to your flake inputs:
 
 Replace `your-host` with your host's name, then rebuild.
 
-The `follows` line builds Amane with your system's nixpkgs, so it uses the same glibc as your graphics driver. Without it, the shell can fail to find your GPU.
+The `follows` line builds Loki with your system's nixpkgs, so it uses the same glibc as your graphics driver. Without it, the shell can fail to find your GPU.
 
 ## Other distributions
 
@@ -64,20 +64,20 @@ You need a Rust toolchain, `pkg-config`, and these libraries with their developm
 Then build and install the command:
 
 ```sh
-git clone https://github.com/MystiaFin/amane
-cd amane
+git clone https://github.com/taylortek91/loki
+cd loki
 cargo install --path cli
 ```
 
-`cargo install` puts `amane` in `~/.cargo/bin`. Make sure that folder is on your `PATH`.
+`cargo install` puts `loki` in `~/.cargo/bin`. Make sure that folder is on your `PATH`.
 
-The `amane` command runs `cargo` every time it builds your shell, so keep the Rust toolchain installed.
+The `loki` command runs `cargo` every time it builds your shell, so keep the Rust toolchain installed.
 
 ## Updating
 
-The library is copied into the `amane` command when the command is built. To get a newer Amane, update the command itself:
+The library is copied into the `loki` command when the command is built. To get a newer Loki, update the command itself:
 
-- NixOS: `nix profile upgrade amane`, or update the flake input and rebuild.
+- NixOS: `nix profile upgrade loki`, or update the flake input and rebuild.
 - Other distributions: `git pull` in the clone, then run `cargo install --path cli` again.
 
-The next `amane compile` or `amane dev` rebuilds your shell with the new library.
+The next `loki compile` or `loki dev` rebuilds your shell with the new library.

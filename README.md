@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="amane.svg" alt="amane logo" width="128">
+  <img src="loki.svg" alt="loki logo" width="128">
 </p>
 
-<h1 align="center">amane</h1>
+<h1 align="center">loki</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.1.2-de7979" alt="version 0.1.2">
@@ -10,141 +10,141 @@
   <img src="https://img.shields.io/badge/rust-2024_edition-16151d?logo=rust&logoColor=white" alt="rust 2024 edition">
 </p>
 
-Amane is a Rust library for building Wayland desktop shells, like bars, panels and launchers. You write your shell in plain Rust, and the `amane` CLI builds and runs it for you. And it's 🚀⚡️BBLAAAZZINGGLYY FAST⚡️🚀 (so funny)
+Loki is a Rust library for building Wayland desktop shells, like bars, panels and launchers. You write your shell in plain Rust, and the `loki` CLI builds and runs it for you. And it's 🚀⚡️BBLAAAZZINGGLYY FAST⚡️🚀 (so funny)
 
-Keep in mind, Amane is still early (0.1) and experimental, so things will break and change.
+Keep in mind, Loki is still early (0.1) and experimental, so things will break and change.
 
 ## Documentation
 
-The full guide is at [mystiafin.github.io/amane](https://mystiafin.github.io/amane/). It walks you from your first shell through layout, widgets, input and animation, plus the built-in services for audio, network, bluetooth, notifications and workspaces.
+The full guide is at [taylortek91.github.io/loki](https://taylortek91.github.io/loki/). It walks you from your first shell through layout, widgets, input and animation, plus the built-in services for audio, network, bluetooth, notifications and workspaces.
 
 ## Installation
 
 Before installing, check that you have what a shell needs to run:
 
-- a Wayland compositor that supports wlr-layer-shell, for example niri, Hyprland or Sway. GNOME doesn't support it, so Amane won't work there.
+- a Wayland compositor that supports wlr-layer-shell, for example niri, Hyprland or Sway. GNOME doesn't support it, so Loki won't work there.
 
 ### Manual installation
 
 #### 1. Install Rust
 
-You need a Rust toolchain with cargo. Cargo has to stay on your `PATH` after the install, because `amane dev` and `amane compile` call cargo to build your config.
+You need a Rust toolchain with cargo. Cargo has to stay on your `PATH` after the install, because `loki dev` and `loki compile` call cargo to build your config.
 
 #### 2. Run the install script
 
-Clone the repo and run `install.sh`. It installs the system libraries Amane needs with pacman, apt or dnf, then installs the CLI with `cargo install --path cli`:
+Clone the repo and run `install.sh`. It installs the system libraries Loki needs with pacman, apt or dnf, then installs the CLI with `cargo install --path cli`:
 
 ```sh
-git clone https://github.com/MystiaFin/amane.git
-cd amane
+git clone https://github.com/taylortek91/loki.git
+cd loki
 ./install.sh
 ```
 
 If your distro uses another package manager, the script stops and lists what to install yourself: a C compiler, pkg-config, wayland, libxkbcommon, fontconfig, freetype, expat, vulkan-loader, libpulseaudio and linux-pam, with their headers. After that, run `cargo install --path cli`.
 
-This puts `amane` in `~/.cargo/bin`, so make sure that folder is on your `PATH` too.
+This puts `loki` in `~/.cargo/bin`, so make sure that folder is on your `PATH` too.
 
 ### NixOS (flake)
 
-Add amane to your flake inputs, then add its package to your system packages:
+Add loki to your flake inputs, then add its package to your system packages:
 
 ```nix
-inputs.amane.url = "github:MystiaFin/amane";
+inputs.loki.url = "github:taylortek91/loki";
 ```
 
 ```nix
-environment.systemPackages = [ inputs.amane.packages.x86_64-linux.default ];
+environment.systemPackages = [ inputs.loki.packages.x86_64-linux.default ];
 ```
 
 or install it into your profile:
 
 ```sh
-nix profile install github:MystiaFin/amane
+nix profile install github:taylortek91/loki
 ```
 
 ## Commands
 
-Your shell lives in `~/.config/amane/src/main.rs` by default. If you set `XDG_CONFIG_HOME`, Amane uses `$XDG_CONFIG_HOME/amane` instead. To keep it somewhere else, like a dotfiles repository, see `amane new` and `amane target` below.
+Your shell lives in `~/.config/loki/src/main.rs` by default. If you set `XDG_CONFIG_HOME`, Loki uses `$XDG_CONFIG_HOME/loki` instead. To keep it somewhere else, like a dotfiles repository, see `loki new` and `loki target` below.
 
-### amane new
+### loki new
 
-Creates a small starter shell. It asks where to put it: press Enter for `~/.config/amane`, or pick another folder. Give the folder on the command line to skip the question. If the shell files already exist there, it stops with an error, so it never overwrites your shell.
+Creates a small starter shell. It asks where to put it: press Enter for `~/.config/loki`, or pick another folder. Give the folder on the command line to skip the question. If the shell files already exist there, it stops with an error, so it never overwrites your shell.
 
 ```sh
-amane new
-amane new ~/dotfiles/amane
+loki new
+loki new ~/dotfiles/loki
 ```
 
 For a full example bar instead, split over several files with workspace buttons for each monitor, add `--example`. It also stops if any of its files already exist.
 
 ```sh
-amane new --example
+loki new --example
 ```
 
-`amane startup` still works for now, but it's deprecated. Use `amane new`.
+`loki startup` still works for now, but it's deprecated. Use `loki new`.
 
-### amane target
+### loki target
 
-Tells Amane where your shell is when it's not in `~/.config/amane`, for example after you moved the folder or cloned your dotfiles on a new machine. The folder needs a `src/main.rs`. Amane remembers it on this machine, and `amane dev` and `amane compile` build from there from then on. Without a folder, it prints the one Amane uses now.
+Tells Loki where your shell is when it's not in `~/.config/loki`, for example after you moved the folder or cloned your dotfiles on a new machine. The folder needs a `src/main.rs`. Loki remembers it on this machine, and `loki dev` and `loki compile` build from there from then on. Without a folder, it prints the one Loki uses now.
 
 ```sh
-amane target ~/dotfiles/amane
-amane target
+loki target ~/dotfiles/loki
+loki target
 ```
 
-### amane dev
+### loki dev
 
 Builds your shell, starts it, and then rebuilds and restarts it every time you save. If a build fails, the old shell keeps running while you fix the error.
 
 ```sh
-amane dev
+loki dev
 ```
 
-### amane compile
+### loki compile
 
-Builds your shell and saves it as `~/.cache/amane/amane-shell`, without starting it.
+Builds your shell and saves it as `~/.cache/loki/loki-shell`, without starting it.
 
 ```sh
-amane compile
+loki compile
 ```
 
-`--restart` also restarts the running shell with the new build, like `amane restart`. If the build fails, the old shell keeps running.
+`--restart` also restarts the running shell with the new build, like `loki restart`. If the build fails, the old shell keeps running.
 
 ```sh
-amane compile --restart
+loki compile --restart
 ```
 
-### amane run
+### loki run
 
-Starts the shell `amane compile` saved, in the background. Your terminal is free right away, and closing it doesn't stop the shell. It never builds, so after editing your shell, run `amane compile` first. If a shell is already running, it stops with an error instead of starting a second one.
+Starts the shell `loki compile` saved, in the background. Your terminal is free right away, and closing it doesn't stop the shell. It never builds, so after editing your shell, run `loki compile` first. If a shell is already running, it stops with an error instead of starting a second one.
 
 ```sh
-amane run
+loki run
 ```
 
-### amane restart
+### loki restart
 
-Stops the shell `amane run` started, then starts the one `amane compile` saved. If none was running, it just starts one. It leaves the shell from `amane dev` alone.
+Stops the shell `loki run` started, then starts the one `loki compile` saved. If none was running, it just starts one. It leaves the shell from `loki dev` alone.
 
 ```sh
-amane restart
+loki restart
 ```
 
-### amane clean
+### loki clean
 
-Deletes the build output, which is often close to 1 GB. The compiled shell stays, so `amane run` still works. The next `amane compile` or `amane dev` builds everything again from scratch, so it asks first. `--yes` skips the question.
+Deletes the build output, which is often close to 1 GB. The compiled shell stays, so `loki run` still works. The next `loki compile` or `loki dev` builds everything again from scratch, so it asks first. `--yes` skips the question.
 
 ```sh
-amane clean
-amane clean --yes
+loki clean
+loki clean --yes
 ```
 
 ## Example
 
-This is the starter config that `amane new` creates. It puts a 30 pixel blue bar at the top of the screen with some text in it.
+This is the starter config that `loki new` creates. It puts a 30 pixel blue bar at the top of the screen with some text in it.
 
 ```rust
-use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
+use loki::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Text, Vertical};
 
 fn main() {
     App::new().window(view).run();

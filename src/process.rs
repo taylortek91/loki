@@ -3,9 +3,10 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 use std::thread;
 
 pub struct Lines {
-    child: Child,
+    // none when the command could not be started
+    child: Option<Child>,
 
-    reader: BufReader<ChildStdout>,
+    reader: Option<BufReader<ChildStdout>>,
 }
 
 impl Iterator for Lines {
@@ -14,7 +15,7 @@ impl Iterator for Lines {
     fn next(&mut self) -> Option<String> {
         let mut line = String::new();
 
-        let read = self.reader.read_line(&mut line).ok()?;
+        let read = self.reader.as_mut()?.read_line(&mut line).ok()?;
 
         // 0 bytes means the command closed its output
         if read == 0 {
@@ -30,9 +31,11 @@ impl Iterator for Lines {
 // a service that stops listening must not leave the command running
 impl Drop for Lines {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        if let Some(child) = &mut self.child {
+            let _ = child.kill();
 
-        let _ = self.child.wait();
+            let _ = child.wait();
+        }
     }
 }
 
@@ -76,16 +79,17 @@ pub fn output(command: &str) -> String {
 
 /// streams each line a long-running command prints, until it exits
 pub fn lines(command: &str) -> Lines {
-    let mut child = shell(command)
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("failed to start command");
+    let Ok(mut child) = shell(command).stdout(Stdio::piped()).spawn() else {
+        return Lines {
+            child: None,
+            reader: None,
+        };
+    };
 
-    let stdout = child.stdout.take().expect("failed to read command output");
+    let stdout = child.stdout.take();
 
     Lines {
-        child,
-
-        reader: BufReader::new(stdout),
+        child: Some(child),
+        reader: stdout.map(BufReader::new),
     }
 }

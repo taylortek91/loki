@@ -25,7 +25,7 @@ struct Entry {
     touched: u64,
 }
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 struct Key {
     scope: Scope,
     kind: TypeId,
@@ -133,18 +133,18 @@ impl State {
         };
 
         // taken out while the caller runs, so a read can reach the store
-        // again without holding a RefCell borrow across user code
+        // again without holding a RefCell borrow across user code, and put
+        // back even if the callback panics
         let entry = STORE.with_borrow_mut(|store| store.entries.remove(&key))?;
 
-        let value = entry.value.downcast_ref::<T>()?;
+        let restore = Restore {
+            key,
+            entry: Some(entry),
+        };
 
-        let result = read(value);
+        let value = restore.entry.as_ref()?.value.downcast_ref::<T>()?;
 
-        STORE.with_borrow_mut(|store| {
-            store.entries.insert(key, entry);
-        });
-
-        Some(result)
+        Some(read(value))
     }
 
     /// forgets everything kept for a window that closed.
@@ -181,6 +181,25 @@ fn take<T: 'static>(key: &Key) -> Option<T> {
 
         entry.value.downcast::<T>().ok().map(|value| *value)
     })
+}
+
+struct Restore {
+    key: Key,
+    entry: Option<Entry>,
+}
+
+impl Drop for Restore {
+    fn drop(&mut self) {
+        let Some(entry) = self.entry.take() else {
+            return;
+        };
+
+        STORE.with_borrow_mut(|store| {
+            if !store.entries.contains_key(&self.key) {
+                store.entries.insert(self.key.clone(), entry);
+            }
+        });
+    }
 }
 
 #[cfg(test)]
@@ -298,6 +317,23 @@ mod tests {
         });
 
         assert_eq!(seen, Some(String::from("value")));
+    }
+
+    #[test]
+    fn a_panicking_read_puts_the_entry_back() {
+        State::with_in(30, "keep-on-panic", || 7u32, |_| {});
+
+        let panicked = std::panic::catch_unwind(|| {
+            State::find_in(30, "keep-on-panic", |_: &u32| -> () {
+                panic!("reader failed");
+            });
+        });
+
+        assert!(panicked.is_err());
+        assert_eq!(
+            State::find_in(30, "keep-on-panic", |value: &u32| *value),
+            Some(7)
+        );
     }
 
     #[test]

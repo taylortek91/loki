@@ -58,11 +58,11 @@ pub fn run(folder: Option<&str>, example: bool) -> ExitCode {
         println!("created {}", path.display());
     }
 
-    // after writing, so a failed new never moves loki away from a working shell
-    remember(&shell);
-
     // writes the editor's Cargo.toml before the first build
     project::prepare(&shell);
+
+    // after writing, so a failed new never moves loki away from a working shell
+    remember(&shell);
 
     ExitCode::SUCCESS
 }

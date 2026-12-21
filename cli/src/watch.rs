@@ -1,16 +1,22 @@
 use std::collections::HashSet;
 use std::fs;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-// a rebuild takes seconds, so checking twice a second is quick enough
-const INTERVAL: Duration = Duration::from_millis(500);
+use inotify::{Inotify, WatchMask};
+
+// how long the event poll waits before the fallback snapshot check and tick run
+const POLL_MS: i32 = 200;
 
 // deep enough for any real shell, shallow enough to stop a symlink loop
 const MAX_DEPTH: usize = 32;
 
 pub fn wait_for_change(folder: &Path, before: Option<SystemTime>, mut tick: impl FnMut()) {
+    let mut inotify = watch_tree(folder);
+    let mut buffer = [0u8; 4096];
+
     loop {
         tick();
 
@@ -18,8 +24,90 @@ pub fn wait_for_change(folder: &Path, before: Option<SystemTime>, mut tick: impl
             return;
         }
 
-        thread::sleep(INTERVAL);
+        let Some(watcher) = &mut inotify else {
+            thread::sleep(Duration::from_millis(POLL_MS as u64));
+
+            continue;
+        };
+
+        let mut descriptor = libc::pollfd {
+            fd: watcher.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+
+        let ready = unsafe { libc::poll(&mut descriptor, 1, POLL_MS) };
+
+        if ready > 0
+            && let Ok(mut events) = watcher.read_events(&mut buffer)
+            && events.next().is_some()
+        {
+            return;
+        }
     }
+}
+
+// watches the source tree; none falls back to the snapshot poll
+fn watch_tree(folder: &Path) -> Option<Inotify> {
+    let inotify = Inotify::init().ok()?;
+    let mut visited = HashSet::new();
+
+    if let Ok(canonical) = fs::canonicalize(folder) {
+        visited.insert(canonical);
+    }
+
+    add_watches(&inotify, folder, 0, &mut visited)?;
+
+    Some(inotify)
+}
+
+fn add_watches(
+    inotify: &Inotify,
+    folder: &Path,
+    depth: usize,
+    visited: &mut HashSet<PathBuf>,
+) -> Option<()> {
+    let mask = WatchMask::MODIFY
+        | WatchMask::CREATE
+        | WatchMask::DELETE
+        | WatchMask::MOVED_FROM
+        | WatchMask::MOVED_TO
+        | WatchMask::ATTRIB
+        | WatchMask::CLOSE_WRITE;
+
+    inotify.watches().add(folder, mask).ok()?;
+
+    if depth >= MAX_DEPTH {
+        return Some(());
+    }
+
+    let Ok(entries) = fs::read_dir(folder) else {
+        return Some(());
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+
+        let Ok(metadata) = fs::metadata(&path) else {
+            continue;
+        };
+
+        if !metadata.is_dir() {
+            continue;
+        }
+
+        let Ok(canonical) = fs::canonicalize(&path) else {
+            continue;
+        };
+
+        if !visited.insert(canonical) {
+            continue;
+        }
+
+        let _ = add_watches(inotify, &path, depth + 1, visited);
+    }
+
+    Some(())
 }
 
 // the newest time in the folder, which moves forward whenever anything in it is saved
@@ -105,6 +193,28 @@ mod tests {
         fs::create_dir_all(&folder).expect("failed to create test folder");
 
         folder
+    }
+
+    #[test]
+    fn waits_for_a_file_edit() {
+        let root = test_folder("watch-edit");
+        let file = root.join("main.rs");
+
+        fs::write(&file, "one").expect("failed to write file");
+
+        let before = snapshot(&root);
+        let path = file.clone();
+
+        let writer = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(50));
+            fs::write(path, "one two").expect("failed to edit file");
+        });
+
+        wait_for_change(&root, before, || {});
+
+        writer.join().expect("writer failed");
+
+        fs::remove_dir_all(&root).expect("failed to clean test folder");
     }
 
     #[test]

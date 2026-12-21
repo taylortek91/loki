@@ -164,16 +164,26 @@ fn save(hint: &Value) -> Option<PathBuf> {
             .ok()?,
     );
 
-    let mut encoder = Encoder::new(file, width as u32, height as u32);
+    let written = (|| {
+        let mut encoder = Encoder::new(file, width as u32, height as u32);
 
-    encoder.set_color(ColorType::Rgba);
-    encoder.set_depth(BitDepth::Eight);
+        encoder.set_color(ColorType::Rgba);
+        encoder.set_depth(BitDepth::Eight);
 
-    encoder
-        .write_header()
-        .ok()?
-        .write_image_data(&pixels)
-        .ok()?;
+        encoder
+            .write_header()
+            .ok()?
+            .write_image_data(&pixels)
+            .ok()?;
+
+        Some(())
+    })();
+
+    if written.is_none() {
+        let _ = fs::remove_file(&path);
+
+        return None;
+    }
 
     Some(path)
 }

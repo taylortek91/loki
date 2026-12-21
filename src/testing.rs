@@ -135,3 +135,8 @@ pub fn focused_widget() -> Option<String> {
 pub fn text_input_focused(id: &str) -> bool {
     crate::input::focus::text_focused(id)
 }
+
+/// The current text held by a `TextInput` with this id.
+pub fn text_input_text(id: &str) -> String {
+    crate::widgets::TextInput::text_for_test(id)
+}

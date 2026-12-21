@@ -33,6 +33,9 @@ pub struct TextInput {
     // takes the keyboard as soon as it is drawn, without a click
     focused: bool,
 
+    // takes the keyboard on this frame even if focused already ran once
+    focus_now: bool,
+
     // included in Tab focus order
     focusable: bool,
 
@@ -51,6 +54,7 @@ impl TextInput {
             width: Size::Parent,
             password: false,
             focused: false,
+            focus_now: false,
             focusable: false,
             on_change: None,
             on_submit: None,
@@ -99,6 +103,13 @@ impl TextInput {
         self
     }
 
+    /// takes the keyboard on this frame even if `.focused()` already ran once.
+    pub fn focus_now(mut self) -> Self {
+        self.focus_now = true;
+
+        self
+    }
+
     /// includes this input in the window's Tab/Shift+Tab focus order.
     pub fn focusable(mut self) -> Self {
         self.focusable = true;
@@ -109,6 +120,12 @@ impl TextInput {
     /// true while this input owns keyboard focus.
     pub fn is_focused(id: &str) -> bool {
         focus::text_focused(id)
+    }
+
+    /// the current contents of an input, for testing
+    #[cfg(feature = "testing")]
+    pub(crate) fn text_for_test(id: &str) -> String {
+        fields::get(id).text
     }
 
     /// replaces what the input holds, with the cursor at the end

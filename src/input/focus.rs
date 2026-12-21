@@ -491,6 +491,39 @@ mod tests {
     }
 
     #[test]
+    fn explicit_focus_now_restores_focus_after_tab() {
+        let root = |focus_now: bool| {
+            let input = TextInput::new("refocus-target").focusable().focused();
+            let input = if focus_now { input.focus_now() } else { input };
+            Column::new(vec![
+                Box::new(
+                    Rectangle::new()
+                        .width(50.0)
+                        .height(20.0)
+                        .id("other")
+                        .focusable()
+                        .on_click(|_| {}),
+                ),
+                Box::new(Rectangle::new().width(100.0).height(20.0).child(input)),
+            ])
+            .width(Parent)
+        };
+
+        let _frame = render(&root(false), 908);
+        assert!(text_focused_in(908, "refocus-target"));
+        assert!(key(908, Key::Tab));
+        assert!(is_widget_focused(908, "other"));
+        assert!(!text_focused_in(908, "refocus-target"));
+
+        let _frame = render(&root(true), 908);
+        assert!(
+            text_focused_in(908, "refocus-target"),
+            "focus_now must reclaim focus after one-shot focus was used"
+        );
+        clear_window(908);
+    }
+
+    #[test]
     fn focused_input_only_claims_focus_once() {
         let root = Column::new(vec![
             Box::new(

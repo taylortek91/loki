@@ -20,6 +20,8 @@ pub fn collect_targets(text_input: &TextInput, area: Area, targets: &mut Vec<Tar
     // the handler holds this redraw's on_change and on_submit, so a focused input takes the new one
     if focus::has_in(window, &id) {
         focus::refresh(window, &id, on_key.clone());
+    } else if text_input.focus_now {
+        focus::set(window, id.clone(), on_key.clone());
     } else if text_input.focused {
         focus::focus_once(window, &id, on_key.clone());
     }

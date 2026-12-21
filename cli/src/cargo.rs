@@ -10,12 +10,15 @@ use crate::project::BINARY;
  */
 
 // cargo prints its own progress and errors, so this only reports success
-pub fn build(project: &Path) -> bool {
+pub fn build(project: &Path) -> Result<bool, String> {
     let mut command = Command::new("cargo");
 
     command.arg("build").current_dir(project);
 
-    command.status().is_ok_and(|status| status.success())
+    match command.status() {
+        Ok(status) => Ok(status.success()),
+        Err(error) => Err(format!("failed to run cargo: {error}")),
+    }
 }
 
 pub fn binary(project: &Path) -> PathBuf {

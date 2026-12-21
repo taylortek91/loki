@@ -1,5 +1,9 @@
+use std::ffi::OsStr;
+use std::fs;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixStream;
-use std::process::{Command, ExitCode};
+use std::path::Path;
+use std::process::{self, Command, ExitCode};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -17,23 +21,84 @@ pub fn run() -> ExitCode {
 // matches the full path, so the shell `loki dev` runs under the same name is left alone
 fn stop() {
     let shell = paths::shell();
+    let shell = fs::canonicalize(&shell).unwrap_or(shell);
 
-    let status = Command::new("pkill")
-        .arg("-xf")
-        .arg(&shell)
-        .status()
-        .expect("failed to run pkill");
+    let pids = matching_pids(&shell);
 
-    // pkill exits with 1 when nothing matched, so there is nothing to wait for
-    if !status.success() {
+    if pids.is_empty() {
         return;
     }
 
-    wait_until_stopped();
+    let mut signalled = false;
+
+    for pid in pids {
+        match Command::new("kill")
+            .arg("-TERM")
+            .arg(pid.to_string())
+            .status()
+        {
+            Ok(status) if status.success() => signalled = true,
+
+            Ok(status) => eprintln!("failed to stop process {pid}: kill exited with {status}"),
+
+            Err(error) => eprintln!("failed to run kill: {error}"),
+        }
+    }
+
+    if signalled {
+        wait_until_stopped();
+    }
+}
+
+fn matching_pids(shell: &Path) -> Vec<u32> {
+    let Ok(entries) = fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+
+    let self_pid = process::id();
+    let mut pids = Vec::new();
+
+    for entry in entries.flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
+            continue;
+        };
+
+        if pid == self_pid {
+            continue;
+        }
+
+        let Ok(exe) = fs::read_link(entry.path().join("exe")) else {
+            continue;
+        };
+
+        if matches_exe(&exe, shell) {
+            pids.push(pid);
+        }
+    }
+
+    pids.sort_unstable();
+
+    pids
+}
+
+// a replaced binary shows up as "path (deleted)" in /proc/[pid]/exe
+fn matches_exe(exe: &Path, shell: &Path) -> bool {
+    if exe == shell {
+        return true;
+    }
+
+    let bytes = exe.as_os_str().as_bytes();
+    let bytes = bytes.strip_suffix(b" (deleted)").unwrap_or(bytes);
+
+    Path::new(OsStr::from_bytes(bytes)) == shell
 }
 
 /*
- * pkill only sends the signal, the old shell takes a moment to exit,
+ * kill only sends the signal, the old shell takes a moment to exit,
  * and a new shell started before then would refuse to run
  */
 fn wait_until_stopped() {
@@ -42,5 +107,29 @@ fn wait_until_stopped() {
     // the socket stops answering once the old shell has exited
     while UnixStream::connect(ipc_socket()).is_ok() && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exe_matches_exact_and_deleted_paths() {
+        let shell = Path::new("/home/user/.cache/loki/loki-shell");
+
+        assert!(matches_exe(shell, shell));
+
+        assert!(matches_exe(
+            Path::new("/home/user/.cache/loki/loki-shell (deleted)"),
+            shell
+        ));
+
+        assert!(!matches_exe(
+            Path::new("/home/user/.cache/loki/loki-shell-old"),
+            shell
+        ));
+
+        assert!(!matches_exe(Path::new("/tmp/loki-shell"), shell));
     }
 }

@@ -55,7 +55,7 @@ use loki::*;
 | `Window::new()` | a normal app window |
 | `.title("Settings")` | window title, `"loki"` by default |
 | `.size(480.0, 320.0)` | size it opens at, 640 by 480 by default |
-| `.resizable(true)` | lets the user resize it, `false` by default |
+| `.resizable(true)` | lets the user resize it, `true` by default |
 | `.on_key(handler)` | handles keys, `Fn(Key)` |
 | `.child(widget)` | the window's content |
 | `open_window("name", view)` | opens a normal window later. Does nothing if that name is open. |

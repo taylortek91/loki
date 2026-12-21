@@ -265,6 +265,6 @@ A D-Bus call that fails returns `Value::Nothing`, a Service whose `listen` panic
 
 Set `LOKI_FRAMES=1` to print one line per frame, with how long each step took and which Service woke the window.
 
-The library tests don't need a compositor, so CI runs them on every push with `nix develop -c cargo test --lib`.
+The library tests don't need a compositor, so CI runs them on every push with `nix develop -c cargo test --workspace --lib`.
 Add a layout test in `src/frame.rs` when you change layout, and a parse test when you add a compositor backend.
 Anything that draws still needs a real compositor, so run an example too, like `cargo run --example bar`.

@@ -22,16 +22,23 @@ pub fn run(folder: Option<&str>, example: bool) -> ExitCode {
 
     // a folder on the command line skips the question, so scripts never wait for input
     let shell = match folder {
-        Some(folder) => path::absolute(folder).expect("failed to resolve folder"),
+        Some(folder) => {
+            let folder = expand_tilde(folder);
+
+            path::absolute(folder).expect("failed to resolve folder")
+        }
         None => paths::config_override().unwrap_or_else(ask),
     };
 
     let source = shell.join("src");
 
     // the user's own shell is never overwritten, so every file is checked before any is written
-    for (name, _) in files {
-        let path = source.join(name);
+    let existing = files
+        .iter()
+        .map(|(name, _)| source.join(name))
+        .chain(std::iter::once(shell.join("Cargo.toml")));
 
+    for path in existing {
         if path.exists() {
             eprintln!("failed to create shell: {} already exists", path.display());
 
@@ -55,13 +62,17 @@ pub fn run(folder: Option<&str>, example: bool) -> ExitCode {
     remember(&shell);
 
     // writes the editor's Cargo.toml before the first build
-    project::prepare();
+    project::prepare(&shell);
 
     ExitCode::SUCCESS
 }
 
 // points loki at the new shell, unless the override or saved target already does
 fn remember(shell: &Path) {
+    if paths::config_override().is_some() {
+        return;
+    }
+
     if shell == paths::config() {
         return;
     }
@@ -89,10 +100,7 @@ fn ask() -> PathBuf {
     let folder = read_answer("folder: ");
 
     // the terminal only expands ~ on the command line, not in an answer typed here
-    let folder = match folder.strip_prefix("~/") {
-        Some(rest) => paths::home().join(rest),
-        None => PathBuf::from(folder),
-    };
+    let folder = expand_tilde(&folder);
 
     // an empty answer falls back to the default instead of the current folder
     if folder.as_os_str().is_empty() {
@@ -100,6 +108,16 @@ fn ask() -> PathBuf {
     }
 
     path::absolute(folder).expect("failed to resolve folder")
+}
+
+fn expand_tilde(folder: &str) -> PathBuf {
+    if folder == "~" {
+        paths::home()
+    } else if let Some(rest) = folder.strip_prefix("~/") {
+        paths::home().join(rest)
+    } else {
+        PathBuf::from(folder)
+    }
 }
 
 fn read_answer(prompt: &str) -> String {
@@ -114,4 +132,19 @@ fn read_answer(prompt: &str) -> String {
         .expect("failed to read answer");
 
     answer.trim().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tilde_expansion_handles_bare_and_prefixed_paths() {
+        let home = paths::home();
+
+        assert_eq!(expand_tilde("~"), home);
+        assert_eq!(expand_tilde("~/shell"), home.join("shell"));
+        assert_eq!(expand_tilde("/tmp/shell"), PathBuf::from("/tmp/shell"));
+        assert_eq!(expand_tilde("~other"), PathBuf::from("~other"));
+    }
 }

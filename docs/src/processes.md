@@ -56,7 +56,7 @@ fn view() -> LayerWindow {
 }
 ```
 
-`output` trims the trailing newline. A command that fails or prints nothing gives an empty string.
+`output` trims the trailing newline and returns what the command printed to stdout, even if it exits with an error. stderr is not included, so a command that prints nothing to stdout gives an empty string.
 
 ## Following a command's output
 

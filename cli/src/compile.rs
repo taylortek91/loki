@@ -5,10 +5,17 @@ use crate::cargo;
 use crate::{paths, project, restart};
 
 pub fn run(restart: bool) -> ExitCode {
-    let project = project::prepare();
+    let config = paths::config();
+    let project = project::prepare(&config);
 
-    if !cargo::build(&project) {
-        return ExitCode::FAILURE;
+    match cargo::build(&project) {
+        Ok(true) => {}
+        Ok(false) => return ExitCode::FAILURE,
+        Err(error) => {
+            eprintln!("{error}");
+
+            return ExitCode::FAILURE;
+        }
     }
 
     let binary = cargo::binary(&project);

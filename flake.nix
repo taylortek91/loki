@@ -53,8 +53,8 @@
           wrapProgram $out/bin/loki \
             --prefix PATH : ${lib.makeBinPath [ cargo rustc pkg-config stdenv.cc ]} \
             --prefix PKG_CONFIG_PATH : ${lib.makeSearchPathOutput "dev" "lib/pkgconfig" libraries} \
-            --prefix LIBRARY_PATH : ${lib.makeLibraryPath [ linux-pam ]} \
-            --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader wayland ]}
+            --prefix LIBRARY_PATH : ${lib.makeLibraryPath libraries} \
+            --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath libraries}
         '';
       };
 
@@ -67,22 +67,11 @@
           rust-analyzer
 
           pkg-config
-          fontconfig
         ];
 
-        buildInputs = with pkgs; [
-          wayland
-          wayland-protocols
-          libxkbcommon
-          vulkan-loader
-          libpulseaudio
-          linux-pam
-        ];
+        buildInputs = libraries ++ [ pkgs.wayland-protocols ];
 
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
-          pkgs.vulkan-loader
-          pkgs.wayland
-        ];
+        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libraries;
 
         packages = with pkgs; [
           wayland-utils

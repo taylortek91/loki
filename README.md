@@ -26,11 +26,11 @@ Before installing, check that you have what a shell needs to run:
 
 - a Wayland compositor that supports wlr-layer-shell, for example niri, Hyprland, Sway or river. GNOME doesn't support it, so Loki won't work there.
 - a GPU with Vulkan drivers.
-- a Rust toolchain with cargo. Cargo has to stay on your `PATH` after the install, because `loki dev` and `loki compile` call cargo to build your shell.
+- a Rust toolchain with cargo, edition 2024 (Rust 1.85 or newer). Cargo has to stay on your `PATH` after the install, because `loki dev` and `loki compile` call cargo to build your shell.
 
 ### Manual installation
 
-Clone the repo and run `install.sh`. It installs the system libraries Loki needs with pacman, apt or dnf, then installs the CLI with `cargo install --path cli`:
+Clone the repo and run `install.sh`. It installs the system libraries Loki needs with pacman, apt or dnf, then installs the CLI with `cargo install --path cli --locked`:
 
 ```sh
 git clone https://github.com/taylortek91/loki.git
@@ -38,7 +38,7 @@ cd loki
 ./install.sh
 ```
 
-If your distro uses another package manager, the script stops and lists what to install yourself: a C compiler, pkg-config, wayland, libxkbcommon, fontconfig, freetype, expat, vulkan-loader, libpulseaudio and linux-pam, with their headers. After that, run `cargo install --path cli`.
+If your distro uses another package manager, the script stops and lists what to install yourself: a C compiler, pkg-config, wayland, libxkbcommon, fontconfig, freetype, expat, vulkan-loader, libpulseaudio and linux-pam, with their headers. After that, run `cargo install --path cli --locked`.
 
 This puts `loki` in `~/.cargo/bin`, so make sure that folder is on your `PATH` too.
 

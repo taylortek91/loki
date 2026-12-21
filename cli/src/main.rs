@@ -21,6 +21,8 @@ fn main() -> ExitCode {
     let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
 
     match words.as_slice() {
+        ["--help"] | ["-h"] => usage(true),
+
         ["new"] => new::run(None, false),
 
         ["new", "--example"] => new::run(None, true),
@@ -28,6 +30,8 @@ fn main() -> ExitCode {
         ["new", folder] => new::run(Some(folder), false),
 
         ["new", folder, "--example"] => new::run(Some(folder), true),
+
+        ["new", "--example", folder] => new::run(Some(folder), true),
 
         ["startup"] => startup(false),
 
@@ -53,7 +57,7 @@ fn main() -> ExitCode {
 
         ["ipc", "call", name, ..] => call::run(name, &arguments[3..]),
 
-        _ => usage(),
+        _ => usage(false),
     }
 }
 
@@ -64,23 +68,28 @@ fn startup(example: bool) -> ExitCode {
     new::run(None, example)
 }
 
-fn usage() -> ExitCode {
-    eprintln!("usage:");
-    eprintln!("  loki new [folder]                   create a shell, in ~/.config/loki by default");
-    eprintln!("  loki new [folder] --example         create a full example bar instead");
-    eprintln!("  loki target [folder]                show or set the folder your shell lives in");
-    eprintln!("  loki dev                           rebuild and restart on every save");
-    eprintln!("  loki compile                        build the optimised shell");
-    eprintln!("  loki compile --restart              build it, then restart the running shell");
-    eprintln!("  loki run                            start the compiled shell");
-    eprintln!(
-        "  loki restart                        stop the running shell and start the compiled one"
-    );
-    eprintln!(
-        "  loki clean                          remove the build cache, keep the compiled shell"
-    );
-    eprintln!("  loki clean --yes                    the same, without asking first");
-    eprintln!("  loki ipc call <name> [arguments...] call a handler in the running shell");
+fn usage(success: bool) -> ExitCode {
+    let text = "usage:
+  loki new [folder]                   create a shell, in ~/.config/loki by default
+  loki new [folder] --example         create a full example bar instead
+  loki target [folder]                show or set the folder your shell lives in
+  loki dev                           rebuild and restart on every save
+  loki compile                        build the optimised shell
+  loki compile --restart              build it, then restart the running shell
+  loki run                            start the compiled shell
+  loki restart                        stop the running shell and start the compiled one
+  loki clean                          remove the build cache, keep the compiled shell
+  loki clean --yes                    the same, without asking first
+  loki ipc call <name> [arguments...] call a handler in the running shell
+";
 
-    ExitCode::FAILURE
+    if success {
+        print!("{text}");
+
+        ExitCode::SUCCESS
+    } else {
+        eprint!("{text}");
+
+        ExitCode::FAILURE
+    }
 }

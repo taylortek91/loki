@@ -37,7 +37,7 @@
 
 ## The shell uses too much CPU
 
-Run your shell with `LOKI_FRAMES=1` to print a line for every frame:
+Run your shell with `LOKI_FRAMES=1` to print a line for every frame. The compiled shell is at `~/.cache/loki/loki-shell` by default, or `$XDG_CACHE_HOME/loki/loki-shell` when `XDG_CACHE_HOME` is set:
 
 ```sh
 LOKI_FRAMES=1 ~/.cache/loki/loki-shell

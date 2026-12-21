@@ -28,4 +28,4 @@ fi
 # the script can be run from any folder, the cli is next to it
 cd "$(dirname "$0")"
 
-cargo install --path cli
+cargo install --path cli --locked

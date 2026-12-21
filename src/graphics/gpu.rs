@@ -82,6 +82,9 @@ pub struct Gpu {
     // letters already drawn into pictures, none for letters without pixels like a space
     glyphs: HashMap<glyph::GlyphKey, Option<glyph::Glyph>>,
 
+    // bytes of glyph images kept, so large colour-faded glyphs can't grow without bound
+    glyph_bytes: usize,
+
     quads: quads::Quads,
 
     // the shared count of atlas drops, and the one this window last sent its images again after
@@ -149,6 +152,7 @@ impl Gpu {
             shown: HashMap::new(),
             drawn: HashSet::new(),
             glyphs: HashMap::new(),
+            glyph_bytes: 0,
             quads,
             atlas_drops,
             atlas_seen: 0,

@@ -21,11 +21,17 @@ use super::Gpu;
  */
 const MAX_GLYPHS: usize = 4096;
 
+// cap total cached pixels too, since one large glyph held in several colors is heavy
+const MAX_GLYPH_BYTES: usize = 64 * 1024 * 1024;
+
 // one letter drawn once: its pixels and where they sit from the pen on the baseline
 pub(super) struct Glyph {
     image: ImageData,
     left: f32,
     top: f32,
+
+    // bytes of the image, for the cache size cap
+    bytes: usize,
 }
 
 impl Glyph {
@@ -56,17 +62,23 @@ impl Gpu {
             u32::from_be_bytes([color.r, color.g, color.b, color.a]),
         );
 
-        if self.glyphs.len() >= MAX_GLYPHS && !self.glyphs.contains_key(&key) {
-            self.glyphs.clear();
+        if !self.glyphs.contains_key(&key) {
+            if self.glyphs.len() >= MAX_GLYPHS || self.glyph_bytes >= MAX_GLYPH_BYTES {
+                self.glyphs.clear();
+                self.glyph_bytes = 0;
+            }
+
+            let glyph = rasterize(font, id, size, color);
+
+            if let Some(glyph) = &glyph {
+                self.glyph_bytes += glyph.bytes;
+            }
+
+            self.glyphs.insert(key, glyph);
         }
 
-        let glyph = self
-            .glyphs
-            .entry(key)
-            .or_insert_with(|| rasterize(font, id, size, color));
-
         // a space has no pixels
-        let Some(glyph) = glyph else {
+        let Some(glyph) = self.glyphs.get(&key).and_then(|glyph| glyph.as_ref()) else {
             return;
         };
 
@@ -93,6 +105,8 @@ fn rasterize(font: FontRef<'static>, id: u16, size: f32, color: Color) -> Option
         pixels.extend([color.r, color.g, color.b, alpha]);
     }
 
+    let bytes = pixels.len();
+
     let image = ImageData {
         data: Blob::from(pixels),
         format: ImageFormat::Rgba8,
@@ -105,5 +119,6 @@ fn rasterize(font: FontRef<'static>, id: u16, size: f32, color: Color) -> Option
         image,
         left: letter.left,
         top: letter.top,
+        bytes,
     })
 }

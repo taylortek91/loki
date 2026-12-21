@@ -95,16 +95,16 @@ pub fn load(path: &Path, cover: Option<(u32, u32)>, blur: u32) -> Option<Arc<Bit
 fn decode(key: Key) {
     let (path, cover, blur) = &key;
 
-    // a broken file stays empty instead of taking the shell down
-    let Some(image) = read(path) else {
-        return;
-    };
-
     /*
      * no window can show more pixels than its monitor has, so an image
      * without a thumbnail still shrinks to cover the largest one
      */
     let target = cover.or_else(largest_screen);
+
+    // a broken file stays empty instead of taking the shell down
+    let Some(image) = read_for(path, target) else {
+        return;
+    };
 
     // only the small copy is kept, the full size one is dropped here
     let image = match target {
@@ -165,6 +165,12 @@ pub fn forget(image: &Arc<Bitmap>) {
 
 // none for a file that can't be read or decoded, like one still being written
 pub fn read(path: &Path) -> Option<Bitmap> {
+    read_for(path, None)
+}
+
+// target is the largest box the picture will be shown in, used to rasterize
+// an svg sharply at the right size instead of a fixed one
+fn read_for(path: &Path, target: Option<(u32, u32)>) -> Option<Bitmap> {
     let bytes = std::fs::read(path).ok()?;
 
     // the file's first bytes say its format, whatever its name ends in
@@ -180,7 +186,11 @@ pub fn read(path: &Path) -> Option<Bitmap> {
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
     {
-        return svg::rasterize(&bytes);
+        let longest = target
+            .map(|(width, height)| width.max(height) as f32)
+            .unwrap_or(256.0);
+
+        return svg::rasterize_to(&bytes, longest);
     }
 
     // only png, jpeg and svg are supported

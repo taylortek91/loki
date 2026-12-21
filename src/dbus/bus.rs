@@ -1,18 +1,35 @@
 use std::sync::LazyLock;
+use std::time::Duration;
 
 use zbus::blocking::Connection;
+use zbus::blocking::connection::Builder;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 
 use super::{Argument, Value, convert};
+
+// a hung desktop service must fail the call instead of freezing the shell
+const METHOD_TIMEOUT: Duration = Duration::from_secs(2);
 
 /*
  * one connection per bus for the whole program, every service thread shares
  * it; none when the bus could not be reached, and then every call answers
  * with nothing. it is tried once, so a bus that starts later needs a restart
  */
-static SESSION: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::session().ok());
+static SESSION: LazyLock<Option<Connection>> = LazyLock::new(|| {
+    Builder::session()
+        .ok()?
+        .method_timeout(METHOD_TIMEOUT)
+        .build()
+        .ok()
+});
 
-static SYSTEM: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::system().ok());
+static SYSTEM: LazyLock<Option<Connection>> = LazyLock::new(|| {
+    Builder::system()
+        .ok()?
+        .method_timeout(METHOD_TIMEOUT)
+        .build()
+        .ok()
+});
 
 #[derive(Clone, Copy)]
 /// one connection to a d-bus socket, shared by every service that talks to it.

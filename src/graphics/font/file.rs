@@ -9,7 +9,7 @@ static FONTS_BY_FILE: SharedMap<String, FontRef<'static>> = LazyLock::new(empty_
 
 static BYTES_BY_FILE: SharedMap<String, &'static [u8]> = LazyLock::new(empty_map);
 
-pub fn open(font_path: &str, face_and_style: u32) -> FontRef<'static> {
+pub fn open(font_path: &str, face_and_style: u32) -> Option<FontRef<'static>> {
     let mut bytes_by_file = BYTES_BY_FILE.lock().unwrap_or_else(PoisonError::into_inner);
 
     let bytes = match bytes_by_file.get(font_path) {
@@ -17,7 +17,7 @@ pub fn open(font_path: &str, face_and_style: u32) -> FontRef<'static> {
         Some(bytes) => *bytes,
 
         None => {
-            let read = std::fs::read(font_path).expect("failed to read font file");
+            let read = std::fs::read(font_path).ok()?;
 
             /*
              * fonts stay loaded until the program exits,
@@ -34,27 +34,27 @@ pub fn open(font_path: &str, face_and_style: u32) -> FontRef<'static> {
     // fontconfig keeps a variable font's named style in the upper half, the file only knows the lower
     let face_number = face_and_style & 0xffff;
 
-    let font = FontRef::from_index(bytes, face_number as usize).expect("failed to parse font");
+    let font = FontRef::from_index(bytes, face_number as usize)?;
 
     let style_number = face_and_style >> 16;
 
     sliders::remember(font, style_number);
 
-    font
+    Some(font)
 }
 
-pub fn load(font_path: &str, face_and_style: u32) -> FontRef<'static> {
+pub fn load(font_path: &str, face_and_style: u32) -> Option<FontRef<'static>> {
     let key = format!("{font_path} {face_and_style}");
 
     let mut fonts_by_file = FONTS_BY_FILE.lock().unwrap_or_else(PoisonError::into_inner);
 
     if let Some(font) = fonts_by_file.get(&key) {
-        return *font;
+        return Some(*font);
     }
 
-    let font = open(font_path, face_and_style);
+    let font = open(font_path, face_and_style)?;
 
     fonts_by_file.insert(key, font);
 
-    font
+    Some(font)
 }

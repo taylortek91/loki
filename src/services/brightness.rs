@@ -93,10 +93,11 @@ fn write_level(percent: u8) {
 
     let highest = read(&path, "max_brightness");
 
-    // never 0, a black screen is hard to undo without seeing it
-    let percent = u64::from(percent.clamp(1, 100));
+    if highest == 0 {
+        return;
+    }
 
-    let level = (highest * percent / 100) as u32;
+    let level = level(highest, percent);
 
     let arguments = [
         Argument::from("backlight"),
@@ -107,6 +108,15 @@ fn write_level(percent: u8) {
     Bus::system().call(LOGIND, SESSION_PATH, SESSION, "SetBrightness", &arguments);
 
     Brightness::write().update();
+}
+
+// never 0, a black screen is hard to undo without seeing it
+fn level(highest: u64, percent: u8) -> u32 {
+    let percent = u64::from(percent.clamp(1, 100));
+
+    let level = highest.saturating_mul(percent) / 100;
+
+    level.max(1).min(u64::from(u32::MAX)) as u32
 }
 
 // the first backlight the kernel lists, a laptop usually has exactly one
@@ -122,4 +132,17 @@ fn read(folder: &Path, name: &str) -> u64 {
     let text = fs::read_to_string(folder.join(name)).unwrap_or_default();
 
     text.trim().parse().unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn brightness_never_writes_zero() {
+        assert_eq!(level(100, 1), 1);
+        assert_eq!(level(15, 1), 1);
+        assert_eq!(level(100, 100), 100);
+        assert_eq!(level(1, 1), 1);
+    }
 }

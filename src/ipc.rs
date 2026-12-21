@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::env;
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, Write};
 use std::path::PathBuf;
 
 /// one `loki ipc call`, ready to hand to a handler.
@@ -37,19 +37,20 @@ impl IpcCall {
         Ok(())
     }
 
-    // reads until the sender closes its side, which marks the end of the call
-    pub(crate) fn read(reader: impl Read) -> io::Result<Self> {
-        let mut lines = BufReader::new(reader).lines();
+    // parses the lines a client sent after its sending side closed
+    pub(crate) fn parse(input: &str) -> io::Result<Self> {
+        let mut lines = input.lines();
 
         let Some(name) = lines.next() else {
             return Err(io::ErrorKind::UnexpectedEof.into());
         };
 
-        let name = name?;
+        let arguments = lines.map(String::from).collect();
 
-        let arguments = lines.collect::<io::Result<Vec<String>>>()?;
-
-        Ok(Self { name, arguments })
+        Ok(Self {
+            name: String::from(name),
+            arguments,
+        })
     }
 }
 
@@ -64,7 +65,9 @@ impl IpcHandlers {
             return format!("no handler named {}", call.name);
         };
 
-        handler(&call.arguments)
+        // a panicking handler must only lose that call, not take the shell down
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(&call.arguments)))
+            .unwrap_or_else(|_| String::from("handler panicked"))
     }
 }
 
@@ -75,4 +78,31 @@ pub fn ipc_socket() -> PathBuf {
         env::var_os("XDG_RUNTIME_DIR").expect("failed to find socket: XDG_RUNTIME_DIR is not set");
 
     PathBuf::from(runtime_directory).join("loki.sock")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_name_and_arguments_from_lines() {
+        let call = IpcCall::parse("volume\n50\nup\n").expect("failed to parse");
+
+        assert_eq!(call.name, "volume");
+        assert_eq!(call.arguments, vec!["50", "up"]);
+    }
+
+    #[test]
+    fn a_panicking_handler_only_loses_its_call() {
+        fn boom(_: &[String]) -> String {
+            panic!("boom");
+        }
+
+        let mut handlers = IpcHandlers::default();
+        handlers.insert("boom", boom);
+
+        let call = IpcCall::new("boom", &[]);
+
+        assert_eq!(handlers.run(&call), "handler panicked");
+    }
 }

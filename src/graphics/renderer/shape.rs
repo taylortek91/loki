@@ -28,8 +28,9 @@ impl Renderer {
     }
 
     pub fn border(&mut self, area: Area, radius: Corners, thickness: f32, color: Color) {
-        // a zero width line would still draw as a hairline
-        if thickness == 0.0 || color.a == 0 {
+        // a zero width line would still draw as a hairline; a negative or
+        // non-finite one makes the quads shader fill the whole shape
+        if !thickness.is_finite() || thickness <= 0.0 || color.a == 0 {
             return;
         }
 
@@ -54,7 +55,7 @@ impl Renderer {
         thickness: f32,
         gradient: &Gradient,
     ) {
-        if thickness == 0.0 || gradient.is_empty() {
+        if !thickness.is_finite() || thickness <= 0.0 || gradient.is_empty() {
             return;
         }
 
@@ -73,6 +74,10 @@ impl Renderer {
 
     // the same gradient, over a path of the caller's traced in the area's coordinates
     pub fn gradient_path(&mut self, path: &BezierPath, area: Area, gradient: &Gradient) {
+        if gradient.is_empty() {
+            return;
+        }
+
         self.commands.push(Command::Gradient {
             path: path.clone(),
             area,
@@ -83,6 +88,10 @@ impl Renderer {
 
     // the gradient spreads across the rectangle, not the whole window
     pub fn gradient(&mut self, area: Area, gradient: &Gradient, radius: Corners) {
+        if gradient.is_empty() {
+            return;
+        }
+
         let Some(path) = area.trace(radius) else {
             return;
         };
@@ -127,6 +136,10 @@ impl Renderer {
 
     // the path is in the area's own coordinates, with 0,0 at its top left corner
     pub fn fill_path(&mut self, path: &BezierPath, area: Area, color: Color) {
+        if color.a == 0 || area.width <= 0.0 || area.height <= 0.0 {
+            return;
+        }
+
         self.commands.push(Command::Fill {
             path: path.clone(),
             transform: self.inside(area),
@@ -161,6 +174,10 @@ impl Renderer {
         color: Color,
         cap: Cap,
     ) {
+        if !thickness.is_finite() || thickness <= 0.0 || color.a == 0 {
+            return;
+        }
+
         self.commands.push(Command::Stroke {
             path: path.clone(),
             transform: self.inside(area),
@@ -175,5 +192,30 @@ impl Renderer {
         let offset = Transform::from_row(1.0, 0.0, 0.0, 1.0, area.x, area.y);
 
         offset.post_concat(self.transform)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn negative_border_thickness_draws_nothing() {
+        let mut renderer = Renderer::new(1.0);
+
+        renderer.border(
+            Area::new(0.0, 0.0, 10.0, 10.0),
+            0.0.into(),
+            -2.0,
+            Color::BLACK,
+        );
+        renderer.border(
+            Area::new(0.0, 0.0, 10.0, 10.0),
+            0.0.into(),
+            f32::NAN,
+            Color::BLACK,
+        );
+
+        assert!(renderer.finish().is_empty());
     }
 }

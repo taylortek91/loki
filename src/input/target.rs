@@ -60,6 +60,10 @@ pub struct Target {
     // keyboard focus entry when this target is a focusable widget or input;
     // only the final visible (clipped) targets are added to the focus order
     pub(crate) focus: Option<crate::input::focus::Entry>,
+
+    // the text input this target belongs to, focusable or not, so removed
+    // inputs drop text focus instead of eating keys
+    pub(crate) text_input: Option<String>,
 }
 
 impl Target {
@@ -71,6 +75,7 @@ impl Target {
             interaction_id: None,
             scope: 0,
             focus: None,
+            text_input: None,
         }
     }
 

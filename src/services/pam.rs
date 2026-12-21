@@ -143,8 +143,17 @@ pub(super) fn start(
             return Ok(());
         }
         if pam.active() {
-            pam.quiet();
-            return Err(PamError::Busy);
+            // an aborted attempt whose worker is still cleaning up must not
+            // block a quick retry with Busy
+            let superseded = pam
+                .session
+                .as_ref()
+                .is_some_and(|session| session.aborted());
+
+            if !superseded {
+                pam.quiet();
+                return Err(PamError::Busy);
+            }
         }
         pam.session = Some(session.clone());
         pam.messages.clear();

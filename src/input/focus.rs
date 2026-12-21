@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::Key;
@@ -36,7 +36,11 @@ impl Entry {
         activate: Option<Rc<dyn Fn()>>,
         on_key: Option<FocusKeyHandler>,
     ) -> Self {
-        Entry::Widget { id, activate, on_key }
+        Entry::Widget {
+            id,
+            activate,
+            on_key,
+        }
     }
 
     pub(crate) fn text(id: String, on_key: KeyHandler) -> Self {
@@ -62,6 +66,9 @@ thread_local! {
 
     // the focused custom widget in each window; text focus lives in FOCUS above
     static WIDGET_FOCUS: RefCell<HashMap<u32, String>> = RefCell::new(HashMap::new());
+
+    // inputs asking for focus with `.focused()` have started focused once
+    static INITIAL_FOCUS: RefCell<HashSet<(u32, String)>> = RefCell::new(HashSet::new());
 }
 
 // called before drawing a window's widgets
@@ -94,15 +101,28 @@ pub fn clear_window(window: u32) {
     WIDGET_FOCUS.with_borrow_mut(|focused| {
         focused.remove(&window);
     });
+    ORDER.with_borrow_mut(|order| {
+        order.remove(&window);
+    });
 }
 
 pub fn has(id: &str) -> bool {
     FOCUS.with_borrow(|focus| matches!(focus, Some(focus) if focus.id == id))
 }
 
+pub(crate) fn has_in(window: u32, id: &str) -> bool {
+    FOCUS.with_borrow(
+        |focus| matches!(focus, Some(focus) if focus.window == window && focus.id == id),
+    )
+}
+
 /// True when the named text input currently owns keyboard input.
 pub fn text_focused(id: &str) -> bool {
     has(id)
+}
+
+pub(crate) fn text_focused_in(window: u32, id: &str) -> bool {
+    focused_text(window).as_deref() == Some(id)
 }
 
 // text focus for one window, regardless of which input has it
@@ -111,6 +131,29 @@ fn focused_text(window: u32) -> Option<String> {
         Some(focus) if focus.window == window => Some(focus.id.clone()),
         _ => None,
     })
+}
+
+// keeps a focused input's handler current without stealing widget focus
+pub(crate) fn refresh(window: u32, id: &str, on_key: KeyHandler) {
+    FOCUS.with_borrow_mut(|focus| {
+        if let Some(current) = focus.as_mut()
+            && current.window == window
+            && current.id == id
+        {
+            current.on_key = on_key;
+        }
+    });
+}
+
+// `.focused()` claims keyboard focus the first time the input is drawn in a window
+pub(crate) fn focus_once(window: u32, id: &str, on_key: KeyHandler) {
+    let key = (window, String::from(id));
+
+    let first = INITIAL_FOCUS.with_borrow_mut(|initial| initial.insert(key));
+
+    if first {
+        set(window, String::from(id), on_key);
+    }
 }
 
 /// Commit the focus order from the frame's targets.  Targets clipped inside a
@@ -134,6 +177,21 @@ pub(crate) fn set_order(window: u32, targets: &[crate::input::Target]) {
             focused.remove(&window);
         });
     }
+
+    let focused = focused_text(window);
+    let text_still_exists = focused.as_deref().is_none_or(|id| {
+        targets
+            .iter()
+            .any(|target| target.text_input.as_deref() == Some(id))
+    });
+    if !text_still_exists {
+        FOCUS.with_borrow_mut(|focus| {
+            if matches!(focus, Some(focus) if focus.window == window) {
+                *focus = None;
+            }
+        });
+    }
+
     ORDER.with_borrow_mut(|order| {
         order.insert(window, entries);
     });
@@ -160,16 +218,12 @@ pub fn focused_widget(window: u32) -> Option<String> {
 pub fn entry_focused(window: u32, entry: &Entry) -> bool {
     match entry {
         Entry::Widget { id, .. } => is_widget_focused(window, id),
-        Entry::Text { id, .. } => text_focused(id),
+        Entry::Text { id, .. } => text_focused_in(window, id),
     }
 }
 
 pub fn is_widget_focused(window: u32, id: &str) -> bool {
-    WIDGET_FOCUS.with_borrow(|focused| {
-        focused
-            .get(&window)
-            .is_some_and(|focused| focused == id)
-    })
+    WIDGET_FOCUS.with_borrow(|focused| focused.get(&window).is_some_and(|focused| focused == id))
 }
 
 fn focus_entry(window: u32, entry: &Entry) {
@@ -207,7 +261,9 @@ pub fn key(window: u32, key: Key) -> bool {
     let Some(widget) = WIDGET_FOCUS.with_borrow(|focused| focused.get(&window).cloned()) else {
         return false;
     };
-    let Some(Entry::Widget { activate, on_key, .. }) = entries
+    let Some(Entry::Widget {
+        activate, on_key, ..
+    }) = entries
         .iter()
         .find(|entry| matches!(entry, Entry::Widget { .. }) && entry.id() == widget)
     else {
@@ -233,7 +289,10 @@ pub fn key(window: u32, key: Key) -> bool {
 // returns whether a text input took the key
 pub fn send(window: u32, key: Key) -> bool {
     // a text input has no use for these, so they go on to the window's on_key
-    if matches!(key, Key::Up | Key::Down | Key::Tab | Key::BackTab | Key::Other) {
+    if matches!(
+        key,
+        Key::Up | Key::Down | Key::Tab | Key::BackTab | Key::Other
+    ) {
         return false;
     }
 
@@ -241,7 +300,9 @@ pub fn send(window: u32, key: Key) -> bool {
     let on_key = FOCUS.with_borrow(|focus| {
         focus
             .as_ref()
-            .filter(|focus| focus.window == window && !WIDGET_FOCUS.with_borrow(|f| f.contains_key(&window)))
+            .filter(|focus| {
+                focus.window == window && !WIDGET_FOCUS.with_borrow(|f| f.contains_key(&window))
+            })
             .map(|focus| focus.on_key.clone())
     });
 
@@ -408,13 +469,65 @@ mod tests {
         assert!(is_widget_focused(904, "visible"));
         assert!(ScrollArea::offset("focus-test-scroll") == 0.0);
         assert!(key(904, Key::Tab));
-        assert!(is_widget_focused(904, "hidden"), "off-screen row is reachable by Tab");
+        assert!(
+            is_widget_focused(904, "hidden"),
+            "off-screen row is reachable by Tab"
+        );
         let _frame = render(&scroll, 904);
         assert!(
             ScrollArea::offset("focus-test-scroll") > 0.0,
             "focusing an off-screen row scrolls it into view"
         );
         clear_window(904);
+    }
+
+    #[test]
+    fn focused_input_only_claims_focus_once() {
+        let root = Column::new(vec![
+            Box::new(
+                Rectangle::new()
+                    .width(50.0)
+                    .height(20.0)
+                    .id("other")
+                    .focusable()
+                    .on_click(|_| {}),
+            ),
+            Box::new(
+                Rectangle::new()
+                    .width(100.0)
+                    .height(20.0)
+                    .child(TextInput::new("shot").focusable().focused()),
+            ),
+        ])
+        .width(Parent);
+
+        let _frame = render(&root, 906);
+        assert!(text_focused_in(906, "shot"));
+
+        assert!(key(906, Key::Tab));
+        assert!(is_widget_focused(906, "other"));
+
+        // drawing again must not steal focus back from the widget the user moved to
+        let _frame = render(&root, 906);
+        assert!(is_widget_focused(906, "other"));
+        assert!(!text_focused_in(906, "shot"));
+        clear_window(906);
+    }
+
+    #[test]
+    fn removing_focused_input_drops_text_focus() {
+        let input = TextInput::new("vanish-field").on_change(|_| {});
+        let with = Rectangle::new().width(100.0).height(20.0).child(input);
+        let _frame = render(&with, 907);
+
+        set(907, String::from("vanish-field"), Rc::new(|_| {}));
+        assert!(text_focused_in(907, "vanish-field"));
+
+        let without = Rectangle::new().width(100.0).height(20.0);
+        let _frame = render(&without, 907);
+        assert!(!has_in(907, "vanish-field"));
+        assert!(!send(907, Key::Character('a')));
+        clear_window(907);
     }
 
     #[test]

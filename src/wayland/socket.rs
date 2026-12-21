@@ -1,7 +1,7 @@
 use std::fs;
-use std::io::Write;
+use std::io::{ErrorKind, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use smithay_client_toolkit::reexports::calloop::{
     Interest, LoopHandle, Mode, PostAction, generic::Generic,
@@ -49,19 +49,63 @@ fn listen() -> UnixListener {
     listener
 }
 
-fn answer(mut stream: UnixStream, handlers: &IpcHandlers) {
-    // a client that never finishes sending must not freeze the shell
-    let timeout = Some(Duration::from_secs(1));
+// a call is a handful of short lines; anything bigger is refused
+const MAX_CALL_BYTES: usize = 64 * 1024;
 
-    if stream.set_read_timeout(timeout).is_err() {
-        return;
+const MAX_REPLY_BYTES: usize = 1024 * 1024;
+
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(1);
+
+fn answer(mut stream: UnixStream, handlers: &IpcHandlers) {
+    let deadline = Instant::now() + ANSWER_TIMEOUT;
+
+    // read until the client's sending side closes, with one total deadline:
+    // a trickle of bytes must not keep the main loop busy forever
+    let mut bytes = Vec::new();
+    let mut buffer = [0u8; 1024];
+
+    loop {
+        let now = Instant::now();
+
+        if now >= deadline {
+            return;
+        }
+
+        if stream.set_read_timeout(Some(deadline - now)).is_err() {
+            return;
+        }
+
+        match stream.read(&mut buffer) {
+            Ok(0) => break,
+
+            Ok(read) => {
+                if bytes.len() + read > MAX_CALL_BYTES {
+                    return;
+                }
+
+                bytes.extend_from_slice(&buffer[..read]);
+            }
+
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            Err(_) => return,
+        }
     }
 
-    let Ok(call) = IpcCall::read(&stream) else {
+    let Ok(text) = String::from_utf8(bytes) else {
+        return;
+    };
+
+    let Ok(call) = IpcCall::parse(&text) else {
         return;
     };
 
     let reply = handlers.run(&call);
 
-    let _ = stream.write_all(reply.as_bytes());
+    if stream.set_write_timeout(Some(ANSWER_TIMEOUT)).is_err() {
+        return;
+    }
+
+    let reply = &reply.as_bytes()[..reply.len().min(MAX_REPLY_BYTES)];
+
+    let _ = stream.write_all(reply);
 }

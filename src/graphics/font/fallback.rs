@@ -82,7 +82,10 @@ fn find_covering(letter: char, weight: u16) -> Option<FontRef<'static>> {
             continue;
         }
 
-        let font = file::load(font_path, face_and_style);
+        // a broken or unreadable file is skipped, the next candidate may work
+        let Some(font) = file::load(font_path, face_and_style) else {
+            continue;
+        };
 
         // the fonts with the letter come first, so the first without it ends the search
         if font.charmap().map(letter) == 0 {

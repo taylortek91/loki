@@ -1,5 +1,7 @@
 use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState, pointer::ThemeSpec};
-use wayland_client::{Connection, QueueHandle, protocol::wl_seat::WlSeat};
+use wayland_client::{Connection, Proxy, QueueHandle, protocol::wl_seat::WlSeat};
+
+use crate::input::focus;
 
 use super::WaylandState;
 
@@ -70,11 +72,30 @@ impl SeatHandler for WaylandState {
                 }
 
                 self.data_device = None;
+
+                // a pointer that is gone is no longer over or dragging anything
+                let previous = focus::drawing();
+
+                for window in &mut self.windows {
+                    focus::start_drawing(window.role.wl_surface().id().protocol_id());
+                    let _ = window.pointer.leave();
+                }
+
+                focus::start_drawing(previous);
+
+                self.forget_cursor();
+                self.pointer_at = None;
             }
 
             Capability::Keyboard => {
                 if let Some(keyboard) = self.keyboard_device.take() {
                     keyboard.release();
+                }
+
+                self.keyboard_focus = None;
+
+                for window in &self.windows {
+                    focus::clear_window(window.role.wl_surface().id().protocol_id());
                 }
             }
 

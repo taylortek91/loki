@@ -42,8 +42,9 @@ impl Renderer {
     }
 
     pub fn blur(&mut self, area: Area, radius: Corners, amount: f32) {
-        // most rectangles ask for no blur, so they skip copying pixels
-        if amount == 0.0 {
+        // most rectangles ask for no blur, so they skip copying pixels;
+        // negative or non-finite amounts would erase instead of blur
+        if !amount.is_finite() || amount <= 0.0 {
             return;
         }
 

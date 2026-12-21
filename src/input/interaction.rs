@@ -11,9 +11,11 @@ pub struct State {
     pub pressed: bool,
 }
 
-// what the widget drawn now under this name is, in the window being drawn
+// what the widget drawn now under this name is, in the window being drawn.
+// drawing counts as touching it, so hover and pressed survive while a redraw
+// loop keeps drawing the widget
 pub fn state(id: &str) -> State {
-    Store::find(id, |state: &State| *state).unwrap_or_default()
+    Store::with(id, State::default, |state| *state)
 }
 
 // returns whether the look of the widget changes, so the window draws again
@@ -39,4 +41,25 @@ pub fn set_pressed(scope: Scope, id: &str, pressed: bool) -> bool {
 
         true
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hover_survives_redraws_while_still_drawn() {
+        crate::input::focus::start_drawing(908);
+        Store::start_frame(908);
+
+        assert!(set_hovered(908, "row", true));
+
+        for _ in 0..3 {
+            Store::start_frame(908);
+
+            assert!(state("row").hovered);
+        }
+
+        crate::input::focus::start_drawing(0);
+    }
 }

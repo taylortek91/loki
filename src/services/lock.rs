@@ -112,7 +112,16 @@ impl Lock {
     }
 
     fn begin(config: PamConfig, password: Option<String>) -> Result<(), PamError> {
-        let config = config.for_lock()?;
+        let config = match config.for_lock() {
+            Ok(config) => config,
+            Err(error) => {
+                let mut lock = Self::write();
+                lock.checking = false;
+                lock.failed = true;
+                lock.unlocked = false;
+                return Err(error);
+            }
+        };
         let attempt = Arc::new(Session::default());
         {
             let mut lock = Self::write();

@@ -14,6 +14,9 @@ pub struct Pointer {
     x: f32,
     y: f32,
 
+    // whether the pointer is in the window; after Leave the old position is stale
+    inside: bool,
+
     // positions in targets, which stay the same across redraws of an unchanged layout
     hovered: Vec<usize>,
     pressed: Option<usize>,
@@ -38,13 +41,19 @@ impl Pointer {
     pub fn set_targets(&mut self, targets: Vec<Target>) -> bool {
         let old = std::mem::replace(&mut self.targets, targets);
 
+        let same_target = |before: &Target, after: &Target| {
+            before.area == after.area
+                && before.scope == after.scope
+                && before.interaction_id == after.interaction_id
+        };
+
         let mut changed = false;
 
         let mut stayed: Vec<usize> = Vec::new();
 
         for index in self.hovered.iter() {
             let same = match (old.get(*index), self.targets.get(*index)) {
-                (Some(before), Some(after)) => before.area == after.area,
+                (Some(before), Some(after)) => same_target(before, after),
                 _ => false,
             };
 
@@ -66,6 +75,54 @@ impl Pointer {
 
         self.hovered = stayed;
 
+        // a press whose target moved or disappeared is no longer on that widget
+        if let Some(index) = self.pressed {
+            let same = match (old.get(index), self.targets.get(index)) {
+                (Some(before), Some(after)) => same_target(before, after),
+                _ => false,
+            };
+
+            if !same {
+                if let Some(target) = old.get(index)
+                    && let Some(id) = &target.interaction_id
+                    && interaction::set_pressed(target.scope, id, false)
+                {
+                    crate::changes::mark_all();
+                }
+
+                self.pressed = None;
+                changed = true;
+            }
+        }
+
+        // a drag sticks to its widget; when that widget is gone, end the drag
+        if let Some(index) = self.dragged {
+            let same = match (old.get(index), self.targets.get(index)) {
+                (Some(before), Some(after)) => same_target(before, after),
+                _ => false,
+            };
+
+            if !same {
+                if let Some(target) = old.get(index)
+                    && let Some(handler) = &target.handlers.drag_end
+                {
+                    handler(target.point(self.x, self.y));
+                }
+
+                if let Some(over) = self.drop_target
+                    && let Some(target) = old.get(over)
+                    && let Some(handler) = &target.handlers.drag_leave
+                {
+                    handler();
+                }
+
+                self.drop_target = None;
+                self.dragged = None;
+                Drag::end();
+                changed = true;
+            }
+        }
+
         /*
          * the drop target is a position too: when the widget there moved,
          * the drag left it, and the next motion finds the widget under the
@@ -73,7 +130,7 @@ impl Pointer {
          */
         if let Some(index) = self.drop_target {
             let same = match (old.get(index), self.targets.get(index)) {
-                (Some(before), Some(after)) => before.area == after.area,
+                (Some(before), Some(after)) => same_target(before, after),
                 _ => false,
             };
 
@@ -88,8 +145,12 @@ impl Pointer {
             }
         }
 
-        // the pointer may be over a widget that is new
-        let found = self.move_to(self.x, self.y);
+        // the pointer may be over a widget that is new, but only while inside
+        let found = if self.inside {
+            self.move_to(self.x, self.y)
+        } else {
+            false
+        };
 
         changed || found
     }
@@ -113,6 +174,7 @@ impl Pointer {
     pub fn move_to(&mut self, x: f32, y: f32) -> bool {
         self.x = x;
         self.y = y;
+        self.inside = true;
 
         let mut inside = Vec::new();
 
@@ -126,6 +188,8 @@ impl Pointer {
     }
 
     pub fn leave(&mut self) -> bool {
+        self.inside = false;
+
         // a button let go outside the window is not a click, and the widget
         // it was pressed on stops looking pressed
         if let Some(index) = self.pressed.take()
@@ -340,6 +404,8 @@ impl Pointer {
 
         // called off by escape, nothing takes it and no ghost is drawn
         if Drag::cancelled() {
+            self.set_drop_target(None);
+
             return false;
         }
 
@@ -471,6 +537,26 @@ mod tests {
             .width(40.0)
             .height(20.0)
             .on_hover(move |inside| seen.set(inside))
+    }
+
+    #[test]
+    fn a_redraw_after_leaving_does_not_hover_at_the_old_position() {
+        let seen = Rc::new(Cell::new(false));
+        let root = watching(seen.clone());
+        let frame = build(&root, 100, 100, 1.0, ScaleFactor::default());
+
+        let mut pointer = Pointer::default();
+        pointer.set_targets(frame.targets);
+        pointer.move_to(10.0, 10.0);
+        assert!(seen.get());
+
+        pointer.leave();
+        assert!(!seen.get());
+
+        // a later frame with a redraw must not pretend the pointer came back
+        let frame = build(&root, 100, 100, 1.0, ScaleFactor::default());
+        pointer.set_targets(frame.targets);
+        assert!(!seen.get());
     }
 
     #[test]

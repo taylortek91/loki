@@ -156,6 +156,13 @@ impl Gpu {
 
         let own = self.take_canvas(canvas.width(), canvas.height());
 
+        // a clip containing blur, cut or shader works on the canvas behind it,
+        // so start with a copy of the main canvas; trimming to the clip shape
+        // keeps everything outside it untouched
+        if !matches!(clipped_to, Clipped::Nothing) {
+            self.copy_canvas(canvas, &own);
+        }
+
         self.run_clipped(commands, &own, clips);
 
         match clipped_to {
@@ -173,6 +180,29 @@ impl Gpu {
         self.lay(&own, canvas, opacity, false);
 
         self.give_back(own);
+    }
+
+    // copies the whole canvas into another of the same size, for an own canvas
+    // that has to start from what the window already shows
+    fn copy_canvas(&mut self, source: &Texture, destination: &Texture) {
+        let mut encoder = self.take_encoder();
+
+        encoder.copy_texture_to_texture(
+            vello::wgpu::TexelCopyTextureInfo {
+                texture: source,
+                mip_level: 0,
+                origin: vello::wgpu::Origin3d::ZERO,
+                aspect: vello::wgpu::TextureAspect::All,
+            },
+            destination.as_image_copy(),
+            vello::wgpu::Extent3d {
+                width: source.width(),
+                height: source.height(),
+                depth_or_array_layers: 1,
+            },
+        );
+
+        self.keep_encoder(encoder);
     }
 
     // route only sends commands here that move and scale without turning

@@ -38,7 +38,8 @@ pub struct Network {
  */
 impl Service for Network {
     fn new() -> Self {
-        fetch()
+        // start empty; the listener fills it without blocking a frame
+        Self::default()
     }
 
     /*
@@ -48,15 +49,19 @@ impl Service for Network {
      */
     fn listen() {
         loop {
-            thread::sleep(Self::interval());
-
             let fresh = fetch();
 
-            if *Self::read() == fresh {
-                continue;
+            let mut network = Self::write();
+
+            if *network == fresh {
+                network.quiet();
+            } else {
+                *network = fresh;
             }
 
-            *Self::write() = fresh;
+            drop(network);
+
+            thread::sleep(Self::interval());
         }
     }
 }

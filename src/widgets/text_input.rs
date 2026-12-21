@@ -186,7 +186,7 @@ impl Widget for TextInput {
 
         label.draw(&mut inside, area);
 
-        if focus::has(&self.id) {
+        if focus::has_in(focus::drawing(), &self.id) {
             self.draw_cursor(&mut inside, area);
         }
 

@@ -1,5 +1,5 @@
 use vello::Scene;
-use vello::kurbo::{Affine, Point, Shape};
+use vello::kurbo::{Affine, Shape};
 use vello::peniko::{Fill, ImageAlphaType, ImageBrush, ImageData, ImageQuality};
 use vello::wgpu::{Extent3d, Origin3d, TexelCopyTextureInfo, Texture, TextureAspect};
 
@@ -7,6 +7,25 @@ use crate::graphics::{BezierPath, Transform};
 
 use super::convert::{affine, bezier};
 use super::{Gpu, texture};
+
+// a blur wider than this would make the shader loop far too long
+const MAX_REACH: f32 = 256.0;
+
+// how far one blur pass reaches along each screen axis. the transform can
+// rotate or skew, so use each column's length instead of the signed matrix
+// entries, which can be negative after a turn
+fn blur_reach(transform: Transform, amount: f32) -> (f32, f32) {
+    if !amount.is_finite() || amount <= 0.0 {
+        return (0.0, 0.0);
+    }
+
+    let scale_x = transform.sx.hypot(transform.ky);
+    let scale_y = transform.kx.hypot(transform.sy);
+
+    let reach = |scale: f32| (scale * amount).round().clamp(0.0, MAX_REACH);
+
+    (reach(scale_x), reach(scale_y))
+}
 
 impl Gpu {
     /*
@@ -21,6 +40,12 @@ impl Gpu {
         transform: Transform,
         amount: f32,
     ) -> Option<ImageData> {
+        if !amount.is_finite() || amount <= 0.0 {
+            return None;
+        }
+
+        let (horizontal_reach, vertical_reach) = blur_reach(transform, amount);
+
         let transform = affine(transform);
 
         let shape = transform * bezier(path);
@@ -41,11 +66,6 @@ impl Gpu {
         let y = top as u32;
         let width = (right - left) as u32;
         let height = (bottom - top) as u32;
-
-        // the amount is in logical pixels, the copy is in real ones
-        let amount = f64::from(amount);
-
-        let reach = transform * Point::new(amount, amount) - transform * Point::ZERO;
 
         let first = texture::blur(&self.device, width, height);
         let second = texture::blur(&self.device, width, height);
@@ -69,9 +89,6 @@ impl Gpu {
 
         let first_view = texture::view(&first);
         let second_view = texture::view(&second);
-
-        let horizontal_reach = reach.x.round() as f32;
-        let vertical_reach = reach.y.round() as f32;
 
         // three box blurs in a row look close to a gaussian blur
         for _ in 0..3 {
@@ -114,5 +131,30 @@ impl Gpu {
         scene.pop_layer();
 
         Some(blurred)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blur_reach_stays_positive_when_turned() {
+        for angle in [0.0, 30.0, 90.0, 135.0, 180.0, 270.0] {
+            let (x, y) = blur_reach(Transform::from_rotate(angle), 4.0);
+
+            assert!((x - 4.0).abs() < 0.001, "x reach at {angle}: {x}");
+            assert!((y - 4.0).abs() < 0.001, "y reach at {angle}: {y}");
+        }
+    }
+
+    #[test]
+    fn blur_reach_rejects_bad_amounts_and_caps_huge_ones() {
+        let transform = Transform::IDENTITY;
+
+        assert_eq!(blur_reach(transform, -1.0), (0.0, 0.0));
+        assert_eq!(blur_reach(transform, f32::NAN), (0.0, 0.0));
+        assert_eq!(blur_reach(transform, f32::INFINITY), (0.0, 0.0));
+        assert_eq!(blur_reach(transform, 10_000.0), (MAX_REACH, MAX_REACH));
     }
 }

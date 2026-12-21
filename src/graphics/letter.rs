@@ -18,6 +18,12 @@ pub struct Letter {
 
 // none for a letter without pixels, like a space
 pub fn rasterize(font: FontRef<'static>, id: u16, size: f32) -> Option<Letter> {
+    // a huge or invalid size would make swash allocate giant bitmaps that
+    // can never fit the glyph atlas; treat it as invisible
+    if !size.is_finite() || size <= 0.0 || size > 1024.0 {
+        return None;
+    }
+
     font::with_context(|context| {
         let mut scaler = context
             .builder(font)

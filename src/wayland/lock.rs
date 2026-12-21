@@ -121,8 +121,14 @@ impl SessionLockHandler for WaylandState {
     }
 
     // the compositor refused, most likely because another locker already holds the session
-    fn finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: SessionLock) {
+    fn finished(&mut self, _: &Connection, _: &QueueHandle<Self>, session_lock: SessionLock) {
         eprintln!("loki: the compositor refused or ended the session lock");
+
+        // after locked, destroying the lock without unlocking is a protocol
+        // error; finished can arrive after locked when the compositor ends it
+        if session_lock.is_locked() {
+            session_lock.unlock();
+        }
 
         self.session_lock = None;
 

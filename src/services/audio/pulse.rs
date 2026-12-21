@@ -228,8 +228,10 @@ fn follow(mut connection: Connection, changed: &mut impl FnMut()) {
 }
 
 struct Connection {
-    mainloop: Mainloop,
+    // context must drop before mainloop: libpulse keeps the mainloop's api
+    // pointer until the context is unreferenced, so the mainloop outlives it
     context: Context,
+    mainloop: Mainloop,
 }
 
 impl Connection {

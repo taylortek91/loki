@@ -56,7 +56,7 @@ pub fn arrange(
 ) -> Vec<String> {
     let mut lines = match rules.wrap {
         true => wrap(content, font, size, width),
-        false => vec![String::from(content)],
+        false => content.split('\n').map(String::from).collect(),
     };
 
     let limit = rules.max_lines.unwrap_or(usize::MAX);
@@ -175,4 +175,20 @@ fn bounds(font: FontRef<'static>, id: u16) -> Option<Bounds> {
 
         Some(bounds)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Weight;
+    use crate::graphics::font;
+
+    #[test]
+    fn newlines_split_lines_without_wrapping() {
+        let font = font::load_weighted(None, Weight::Regular);
+
+        let lines = arrange("a\nb", font, 16.0, 400.0, Rules::default());
+
+        assert_eq!(lines, vec!["a", "b"]);
+    }
 }

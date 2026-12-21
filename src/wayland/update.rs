@@ -15,10 +15,16 @@ impl OpenWindow {
             return;
         };
 
+        // the compositor sizes lock screens itself, and never lets them hide.
+        // input regions and blur are layer settings, and a lock surface must
+        // not be committed without a buffer, so only layer windows get them.
+        if !matches!(self.role, Role::Layer { .. }) {
+            return;
+        }
+
         self.update_input_region(window);
         self.update_background_blur(window);
 
-        // the compositor sizes lock screens itself, and never lets them hide
         let Role::Layer {
             surface: layer_surface,
             settings: current,

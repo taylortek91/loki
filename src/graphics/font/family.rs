@@ -21,8 +21,8 @@ pub fn set_default(family: &str) {
     *default_family = String::from(family);
 }
 
-fn find(family: &str, weight: Weight) -> FontRef<'static> {
-    let fontconfig = Fontconfig::new().expect("failed to start fontconfig");
+fn lookup(family: &str, weight: Weight) -> Option<FontRef<'static>> {
+    let fontconfig = Fontconfig::new()?;
 
     // regular asks for no style, so plain text finds the same file it always did
     let style = match weight {
@@ -30,12 +30,33 @@ fn find(family: &str, weight: Weight) -> FontRef<'static> {
         other => Some(other.style()),
     };
 
-    let found = fontconfig.find(family, style).expect("failed to find font");
+    let found = fontconfig.find(family, style).ok()?;
 
     // a .ttc file holds several fonts, this says which one and at which named style
     let face_and_style = found.index.unwrap_or(0) as u32;
 
     file::open(&found.path.to_string_lossy(), face_and_style)
+}
+
+fn find(family: &str, weight: Weight) -> FontRef<'static> {
+    if let Some(font) = lookup(family, weight) {
+        return font;
+    }
+
+    // a mistyped family or a removed font file falls back to the system default
+    if family != "sans-serif"
+        && let Some(font) = lookup("sans-serif", weight)
+    {
+        return font;
+    }
+
+    if weight != Weight::Regular
+        && let Some(font) = lookup("sans-serif", Weight::Regular)
+    {
+        return font;
+    }
+
+    panic!("failed to find any font");
 }
 
 pub fn load_weighted(family: Option<&str>, weight: Weight) -> FontRef<'static> {

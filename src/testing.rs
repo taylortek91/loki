@@ -12,7 +12,7 @@ pub use crate::layer_window::{InputArea, Layer, WindowSize, Zone};
 
 use crate::frame::build;
 use crate::scale::ScaleFactor;
-use crate::{LayerWindow, Window, Widget};
+use crate::{LayerWindow, Widget, Window};
 
 /// Build the frame of a layer window at a logical size.
 pub fn layer_frame(window: &LayerWindow, width: u32, height: u32) -> Frame {

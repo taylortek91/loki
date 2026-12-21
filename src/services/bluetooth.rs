@@ -1,6 +1,5 @@
 mod device;
 
-use std::mem;
 use std::thread;
 use std::time::Duration;
 
@@ -33,11 +32,8 @@ pub struct Bluetooth {
  */
 impl Service for Bluetooth {
     fn new() -> Self {
-        let mut bluetooth = Self::default();
-
-        bluetooth.update();
-
-        bluetooth
+        // start empty; the listener fills it without blocking a frame
+        Self::default()
     }
 
     fn interval() -> Duration {
@@ -45,40 +41,73 @@ impl Service for Bluetooth {
     }
 
     fn update(&mut self) -> bool {
-        // read from scratch and compared at the end, the device list is rebuilt every poll
-        let before = mem::take(self);
+        let fresh = Self::query();
+
+        if fresh == *self {
+            return false;
+        }
+
+        *self = fresh;
+
+        true
+    }
+
+    fn listen() {
+        loop {
+            let fresh = Self::query();
+
+            let mut bluetooth = Self::write();
+
+            if *bluetooth == fresh {
+                bluetooth.quiet();
+            } else {
+                *bluetooth = fresh;
+            }
+
+            drop(bluetooth);
+
+            thread::sleep(Self::interval());
+        }
+    }
+}
+
+impl Bluetooth {
+    // read from scratch, with no lock held across the D-Bus call
+    fn query() -> Self {
+        let mut bluetooth = Self::default();
 
         let objects = Bus::system().call(BLUEZ, "/", OBJECT_MANAGER, "GetManagedObjects", &[]);
 
         let Value::Map(objects) = objects else {
-            return *self != before;
+            return bluetooth;
         };
 
         for (path, interfaces) in &objects {
             let adapter = interfaces.get(ADAPTER);
 
             // the first adapter wins, most machines only have one
-            if adapter != &Value::Nothing && self.adapter.is_none() {
-                self.adapter = Some(path.clone());
+            if adapter != &Value::Nothing && bluetooth.adapter.is_none() {
+                bluetooth.adapter = Some(path.clone());
 
-                self.powered = adapter.get("Powered").bool();
-                self.scanning = adapter.get("Discovering").bool();
+                bluetooth.powered = adapter.get("Powered").bool();
+                bluetooth.scanning = adapter.get("Discovering").bool();
             }
 
             if interfaces.get(DEVICE) != &Value::Nothing {
-                self.devices
+                bluetooth
+                    .devices
                     .push(BluetoothDevice::from_interfaces(path, interfaces));
             }
         }
 
         // connected first, then paired, then by name
-        self.devices.sort_by_key(|device| {
+        bluetooth.devices.sort_by_key(|device| {
             let order = (!device.connected, !device.paired);
 
             (order, device.name.to_lowercase())
         });
 
-        *self != before
+        bluetooth
     }
 }
 

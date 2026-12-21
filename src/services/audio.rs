@@ -8,7 +8,7 @@ use crate::services::worker;
 
 use pulse::Device;
 
-#[derive(Default)]
+#[derive(Default, PartialEq)]
 /// the sound in and out, and the programs playing.
 pub struct Audio {
     // 0 to 100, for the default output
@@ -28,55 +28,52 @@ pub struct Audio {
 // event-driven, the sound server announces every volume change
 impl Service for Audio {
     fn new() -> Self {
-        let mut audio = Self::default();
-
-        audio.update();
-
-        audio
+        // start empty; the listener fills it without blocking a frame
+        Self::default()
     }
 
     fn update(&mut self) -> bool {
-        let before = (
-            self.volume,
-            self.muted,
-            self.microphone_volume,
-            self.microphone_muted,
-        );
+        let fresh = Self::fetch();
 
-        let output = pulse::read(Device::Output);
-        let input = pulse::read(Device::Input);
+        if fresh == *self {
+            return false;
+        }
 
-        self.volume = output.volume;
-        self.muted = output.muted;
+        *self = fresh;
 
-        self.microphone_volume = input.volume;
-        self.microphone_muted = input.muted;
-
-        let apps = app::group(&pulse::streams());
-
-        let apps_changed = apps != self.apps;
-
-        self.apps = apps;
-
-        let levels = (
-            self.volume,
-            self.muted,
-            self.microphone_volume,
-            self.microphone_muted,
-        );
-
-        levels != before || apps_changed
+        true
     }
 
     // the sound server also announces changes to devices nothing shows
     fn listen() {
         pulse::watch(|| {
-            let mut audio = Self::write();
+            // pulse is asked with no write lock held
+            let fresh = Audio::fetch();
 
-            if !audio.update() {
+            let mut audio = Audio::write();
+
+            if fresh == *audio {
                 audio.quiet();
+            } else {
+                *audio = fresh;
             }
         });
+    }
+}
+
+impl Audio {
+    // reads the sound server with no lock held
+    fn fetch() -> Self {
+        let output = pulse::read(Device::Output);
+        let input = pulse::read(Device::Input);
+
+        Self {
+            volume: output.volume,
+            muted: output.muted,
+            microphone_volume: input.volume,
+            microphone_muted: input.muted,
+            apps: app::group(&pulse::streams()),
+        }
     }
 }
 

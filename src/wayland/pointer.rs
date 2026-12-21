@@ -2,7 +2,7 @@ use smithay_client_toolkit::seat::pointer::{
     AxisScroll, BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, CursorIcon, PointerEvent, PointerEventKind,
     PointerHandler,
 };
-use wayland_client::{Connection, QueueHandle, protocol::wl_pointer::WlPointer};
+use wayland_client::{Connection, Proxy, QueueHandle, protocol::wl_pointer::WlPointer};
 
 use crate::input::PIXELS_PER_LINE;
 use crate::scale::ScaleFactor;
@@ -21,7 +21,21 @@ impl PointerHandler for WaylandState {
         let mut handled_on = Vec::new();
 
         for event in events {
-            if self.handle_pointer(event) {
+            // pointer handlers use widget state in the window the event is on
+            let before = crate::input::focus::drawing();
+            let window = self
+                .window(&event.surface)
+                .map(|window| window.role.wl_surface().id().protocol_id());
+
+            if let Some(window) = window {
+                crate::input::focus::start_drawing(window);
+            }
+
+            let handled = self.handle_pointer(event);
+
+            crate::input::focus::start_drawing(before);
+
+            if handled {
                 handled_on.push(event.surface.clone());
             }
         }

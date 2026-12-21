@@ -158,6 +158,12 @@ fn apply(resolved: &mut Resolved, overrides: &interaction::Overrides) {
 
 // the drawing as if the rectangle were not rotated, scaled or moved
 fn draw_in_place(rectangle: &Rectangle, resolved: &Resolved, renderer: &mut Renderer, area: Area) {
+    // an invisible rectangle still pushes blur/cut/shader effects onto the
+    // outer canvas before its group is discarded, so stop before drawing
+    if resolved.opacity <= 0.0 {
+        return;
+    }
+
     let radius = corners::resolve(rectangle.rounding, area);
 
     renderer.blur(area, radius, rectangle.blur);

@@ -155,7 +155,9 @@ fn to_key(event: &KeyEvent, modifiers: &Modifiers) -> Key {
     match event.keysym {
         Keysym::Return | Keysym::KP_Enter => Key::Enter,
         Keysym::Escape => Key::Escape,
-        Keysym::Tab | Keysym::ISO_Left_Tab if modifiers.shift || event.keysym == Keysym::ISO_Left_Tab => {
+        Keysym::Tab | Keysym::ISO_Left_Tab
+            if modifiers.shift || event.keysym == Keysym::ISO_Left_Tab =>
+        {
             Key::BackTab
         }
         Keysym::Tab => Key::Tab,
@@ -197,7 +199,12 @@ mod tests {
     use super::*;
 
     fn event(keysym: Keysym) -> KeyEvent {
-        KeyEvent { keysym, utf8: None, time: 0, raw_code: 0 }
+        KeyEvent {
+            keysym,
+            utf8: None,
+            time: 0,
+            raw_code: 0,
+        }
     }
 
     #[test]
@@ -207,7 +214,10 @@ mod tests {
             ..Modifiers::default()
         };
         assert_eq!(to_key(&event(Keysym::Tab), &shift), Key::BackTab);
-        assert_eq!(to_key(&event(Keysym::ISO_Left_Tab), &Modifiers::default()), Key::BackTab);
+        assert_eq!(
+            to_key(&event(Keysym::ISO_Left_Tab), &Modifiers::default()),
+            Key::BackTab
+        );
         assert_eq!(to_key(&event(Keysym::Tab), &Modifiers::default()), Key::Tab);
     }
 }

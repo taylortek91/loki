@@ -42,7 +42,18 @@ impl Area {
     }
 
     pub fn trace(self, radius: Corners) -> Option<BezierPath> {
-        // a radius past half a side would make the corners overlap
+        if !self.x.is_finite()
+            || !self.y.is_finite()
+            || !self.width.is_finite()
+            || !self.height.is_finite()
+            || self.width <= 0.0
+            || self.height <= 0.0
+        {
+            return None;
+        }
+
+        // a radius past half a side would make the corners overlap, and a
+        // negative one would fold the outline back on itself
         let shortest_half = f32::min(self.width, self.height) / 2.0;
 
         let Corners {
@@ -50,7 +61,13 @@ impl Area {
             top_right,
             bottom_right,
             bottom_left,
-        } = radius.map(|corner| f32::min(corner, shortest_half));
+        } = radius.map(|corner| {
+            if corner.is_finite() {
+                corner.clamp(0.0, shortest_half)
+            } else {
+                0.0
+            }
+        });
 
         let left = self.x;
         let top = self.y;
@@ -113,11 +130,25 @@ impl Area {
  * rectangle, 1 bends almost to a square, 0.5 is the shape phones use.
  */
 pub fn squircle(width: f32, height: f32, radius: Corners, smoothing: f32) -> Option<BezierPath> {
-    let smoothing = smoothing.clamp(0.0, 1.0);
+    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+
+    let smoothing = if smoothing.is_finite() {
+        smoothing.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
 
     let shortest_half = f32::min(width, height) / 2.0;
 
-    let radius = radius.map(|corner| f32::min(corner, shortest_half));
+    let radius = radius.map(|corner| {
+        if corner.is_finite() {
+            corner.clamp(0.0, shortest_half)
+        } else {
+            0.0
+        }
+    });
 
     let Corners {
         top_left,

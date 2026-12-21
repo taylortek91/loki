@@ -63,6 +63,19 @@ impl PathBuilder {
      * a negative sweep goes counterclockwise
      */
     pub fn arc(&mut self, center_x: f32, center_y: f32, radius: f32, start: f32, sweep: f32) {
+        // a bad sweep must not create billions of curves or non-finite points
+        if !center_x.is_finite()
+            || !center_y.is_finite()
+            || !radius.is_finite()
+            || !start.is_finite()
+            || !sweep.is_finite()
+        {
+            return;
+        }
+
+        // twenty full turns is more than any shape needs, and keeps the segment count bounded
+        let sweep = sweep.clamp(-3600.0, 3600.0);
+
         let (start_x, start_y) = point_at(center_x, center_y, radius, start);
 
         // an arc in the middle of a path joins on to it instead of starting a new piece
@@ -123,4 +136,21 @@ fn direction_at(angle: f32) -> (f32, f32) {
     let radians = f32::to_radians(angle);
 
     (f32::cos(radians), f32::sin(radians))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_huge_arc_sweep_stays_bounded() {
+        let mut path = PathBuilder::new();
+        path.arc(0.0, 0.0, 10.0, 0.0, f32::INFINITY);
+        assert!(path.finish().is_none());
+
+        let mut path = PathBuilder::new();
+        path.arc(0.0, 0.0, 10.0, 0.0, 1e9);
+        let path = path.finish().expect("arc has segments");
+        assert!(path.segments.len() <= 42);
+    }
 }

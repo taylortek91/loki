@@ -8,7 +8,7 @@ use smithay_client_toolkit::data_device_manager::{
     data_source::DataSourceHandler,
 };
 use wayland_client::{
-    Connection, QueueHandle,
+    Connection, Proxy, QueueHandle,
     protocol::{
         wl_data_device::WlDataDevice, wl_data_device_manager::DndAction,
         wl_data_source::WlDataSource, wl_surface::WlSurface,
@@ -58,7 +58,7 @@ impl DataDeviceHandler for WaylandState {
             return;
         };
 
-        let Ok(mut pipe) = offer.receive(String::from(URI_LIST)) else {
+        let Ok(pipe) = offer.receive(String::from(URI_LIST)) else {
             offer.destroy();
 
             return;
@@ -74,7 +74,8 @@ impl DataDeviceHandler for WaylandState {
          */
         let mut list = String::new();
 
-        let read = pipe.read_to_string(&mut list);
+        // a broken source that streams forever must not grow the shell without bound
+        let read = pipe.take(1024 * 1024).read_to_string(&mut list);
 
         offer.finish();
         offer.destroy();
@@ -91,14 +92,26 @@ impl DataDeviceHandler for WaylandState {
 
         let surface = offer.surface.clone();
 
-        let Some(window) = self.window(&surface) else {
+        let Some(window_id) = self
+            .window(&surface)
+            .map(|window| window.role.wl_surface().id().protocol_id())
+        else {
             return;
         };
+
+        let previous = crate::input::focus::drawing();
+        crate::input::focus::start_drawing(window_id);
 
         let x = offer.x as f32;
         let y = offer.y as f32;
 
-        if window.pointer.drop_files(x, y, files) {
+        let handled = self
+            .window(&surface)
+            .is_some_and(|window| window.pointer.drop_files(x, y, files));
+
+        crate::input::focus::start_drawing(previous);
+
+        if handled {
             self.request_frame_on(&surface);
         }
     }

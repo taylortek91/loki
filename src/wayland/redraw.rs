@@ -15,6 +15,12 @@ impl OpenWindow {
     pub fn redraw(&mut self) {
         let started = Instant::now();
 
+        // the view and everything it draws belong to this window, so state
+        // and widget names used inside the view find this window's copies
+        let window = self.role.wl_surface().id().protocol_id();
+        focus::start_drawing(window);
+        crate::State::start_frame(window);
+
         let (content, reads) = frame::run_view(
             || self.view.run(),
             self.width,
@@ -44,13 +50,6 @@ impl OpenWindow {
 
             return;
         };
-
-        // text inputs drawn now belong to this window
-        let window = self.role.wl_surface().id().protocol_id();
-        focus::start_drawing(window);
-
-        // and so does the state widgets keep between frames, older frames of it are dropped
-        crate::State::start_frame(window);
 
         let frame = frame::build(
             root.as_ref(),
@@ -113,6 +112,11 @@ impl OpenWindow {
 
                 self.ask_for_frame();
 
+                self.role.commit();
+            } else if self.frame_requested {
+                // a hover or pointer change asked for the next frame before
+                // presenting; the skipped frame commits nothing, so send the
+                // frame request on its own or the window never draws again
                 self.role.commit();
             }
         } else {

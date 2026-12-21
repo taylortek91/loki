@@ -1,6 +1,7 @@
 use std::env;
-use std::fs::{self, File};
+use std::fs::{self, OpenOptions};
 use std::io::BufWriter;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -57,31 +58,78 @@ fn folder() -> PathBuf {
     PathBuf::from(runtime_directory).join(FOLDER)
 }
 
+// a notification image is an icon, not a wallpaper; keep hostile hints from
+// asking for a huge allocation or billions of pixels
+const MAX_SIDE: usize = 8192;
+
+const MAX_PIXELS: usize = 4_000_000;
+
 // the hint is (width, height, rowstride, has_alpha, bits_per_sample, channels, data)
 fn save(hint: &Value) -> Option<PathBuf> {
     let [width, height, rowstride, _has_alpha, bits, channels, data] = hint.list() else {
         return None;
     };
 
-    let width = width.number() as usize;
-    let height = height.number() as usize;
-    let rowstride = rowstride.number() as usize;
+    let size = |value: &Value| -> Option<usize> {
+        let number = value.number();
+
+        if !number.is_finite() || number <= 0.0 || number.fract() != 0.0 {
+            return None;
+        }
+
+        let number = number as usize;
+
+        (number <= MAX_SIDE).then_some(number)
+    };
+
+    let width = size(width)?;
+    let height = size(height)?;
+
     let channels = channels.number() as usize;
 
     // the spec only allows 8 bit rgb or rgba
-    if bits.number() != 8.0 || !(channels == 3 || channels == 4) || width == 0 || height == 0 {
+    if bits.number() != 8.0 || !(channels == 3 || channels == 4) {
+        return None;
+    }
+
+    let rowstride_number = rowstride.number();
+
+    if !rowstride_number.is_finite() || rowstride_number <= 0.0 {
+        return None;
+    }
+
+    let rowstride = rowstride_number as usize;
+
+    let minimum_rowstride = width.checked_mul(channels)?;
+
+    if rowstride < minimum_rowstride {
         return None;
     }
 
     let data = data.list();
 
-    let mut pixels = Vec::with_capacity(width * height * 4);
+    if data.len() < rowstride.checked_mul(height)? {
+        return None;
+    }
+
+    let pixel_count = width.checked_mul(height)?;
+
+    if pixel_count > MAX_PIXELS {
+        return None;
+    }
+
+    let capacity = pixel_count.checked_mul(4)?;
+
+    let mut pixels = Vec::new();
+    pixels.try_reserve(capacity).ok()?;
 
     for y in 0..height {
         for x in 0..width {
-            let start = y * rowstride + x * channels;
+            let start = y
+                .checked_mul(rowstride)?
+                .checked_add(x.checked_mul(channels)?)?;
 
-            let pixel = data.get(start..start + channels)?;
+            let pixel = data.get(start..start.checked_add(channels)?)?;
 
             for channel in pixel {
                 pixels.push(channel.number() as u8);
@@ -101,7 +149,14 @@ fn save(hint: &Value) -> Option<PathBuf> {
 
     let path = folder.join(format!("{}-{number}.png", process::id()));
 
-    let file = BufWriter::new(File::create(&path).ok()?);
+    let file = BufWriter::new(
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)
+            .ok()?,
+    );
 
     let mut encoder = Encoder::new(file, width as u32, height as u32);
 
@@ -123,6 +178,40 @@ mod tests {
 
     use super::*;
     use crate::graphics::image;
+
+    fn hint(width: f64, height: f64, rowstride: f64, channels: f64, data: Vec<Value>) -> Value {
+        let number = |value: f64| Value::Number(value);
+
+        Value::List(vec![
+            number(width),
+            number(height),
+            number(rowstride),
+            Value::Bool(true),
+            number(8.0),
+            number(channels),
+            Value::List(data),
+        ])
+    }
+
+    #[test]
+    fn rejects_unreasonable_sizes_without_allocating() {
+        let huge = hint(1e12, 1e12, 0.0, 4.0, Vec::new());
+
+        assert!(save(&huge).is_none());
+
+        let wide = hint(100.0, 100.0, 400.0, 4.0, Vec::new());
+
+        assert!(save(&wide).is_none());
+    }
+
+    #[test]
+    fn rejects_rowstride_that_cannot_hold_a_row() {
+        let number = |value: f64| Value::Number(value);
+
+        let bad = hint(2.0, 1.0, 1.0, 3.0, vec![number(0.0); 6]);
+
+        assert!(save(&bad).is_none());
+    }
 
     #[test]
     fn saves_image_data_as_png() {

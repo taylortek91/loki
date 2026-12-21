@@ -1,5 +1,4 @@
-use std::env;
-use std::ffi::CString;
+use std::ffi::{CStr, CString};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
@@ -76,5 +75,30 @@ impl PamConfig {
 }
 
 pub(super) fn current_user() -> Result<String, PamError> {
-    env::var("USER").map_err(|_| PamError::UserUnavailable)
+    // the real uid names the account that owns this session; $USER can be
+    // unset or spoofed, which must never change who the lock authenticates
+    unsafe {
+        let uid = libc::getuid();
+
+        let mut passwd: libc::passwd = std::mem::zeroed();
+        let mut buffer = vec![0 as libc::c_char; 2048];
+        let mut found: *mut libc::passwd = std::ptr::null_mut();
+
+        let code = libc::getpwuid_r(
+            uid,
+            &mut passwd,
+            buffer.as_mut_ptr(),
+            buffer.len(),
+            &mut found,
+        );
+
+        if code != 0 || found.is_null() || passwd.pw_name.is_null() {
+            return Err(PamError::UserUnavailable);
+        }
+
+        CStr::from_ptr(passwd.pw_name)
+            .to_str()
+            .map(String::from)
+            .map_err(|_| PamError::UserUnavailable)
+    }
 }

@@ -137,6 +137,33 @@ struct State {
 }
 
 impl State {
+    /*
+     * the level a depth of the open path points at. levels are registered in
+     * depth-first order, so sibling submenus are not next to each other in
+     * the list; walking the path through each level's children finds the
+     * right one.
+     */
+    fn level_at(&self, depth: usize) -> Option<usize> {
+        if self.levels.is_empty() {
+            return None;
+        }
+
+        let mut level = 0;
+
+        for d in 0..depth {
+            let index = *self.path.get(d)?;
+            let current = self.levels.get(level)?;
+
+            level = current.children.get(index).copied().flatten()?;
+        }
+
+        (level < self.levels.len()).then_some(level)
+    }
+
+    fn level(&self, depth: usize) -> Option<&Level> {
+        self.levels.get(self.level_at(depth)?)
+    }
+
     // keeps the selection on an item the keyboard can reach, and drops levels that are gone
     fn normalize(&mut self) {
         self.path.truncate(self.levels.len().max(1));
@@ -145,30 +172,46 @@ impl State {
             self.path.push(0);
         }
 
-        for depth in 0..self.path.len() {
-            let Some(level) = self.levels.get(depth) else {
+        let mut depth = 0;
+
+        while depth < self.path.len() {
+            let Some(level) = self.level_at(depth) else {
+                self.path.truncate(depth);
                 break;
             };
 
+            let level = &self.levels[level];
+
             let selected = self.path[depth];
 
-            if level.selectable.get(selected).copied().unwrap_or(false) {
-                continue;
+            if !level.selectable.get(selected).copied().unwrap_or(false) {
+                self.path[depth] = level
+                    .selectable
+                    .iter()
+                    .position(|selectable| *selectable)
+                    .unwrap_or(0);
             }
 
-            self.path[depth] = level
-                .selectable
-                .iter()
-                .position(|selectable| *selectable)
-                .unwrap_or(0);
+            let selected = self.path[depth];
+
+            if level.children.get(selected).copied().flatten().is_none() {
+                self.path.truncate(depth + 1);
+                break;
+            }
+
+            depth += 1;
+        }
+
+        if self.path.is_empty() {
+            self.path.push(0);
         }
     }
 
     // the submenu the selection at the last open level opens, if any
     fn open_child(&self) -> Option<usize> {
-        let depth = self.path.len() - 1;
+        let depth = self.path.len().checked_sub(1)?;
 
-        let level = self.levels.get(depth)?;
+        let level = self.level(depth)?;
 
         level.children.get(self.path[depth]).copied().flatten()
     }
@@ -456,7 +499,7 @@ impl Menu {
                 state
                     .levels
                     .iter()
-                    .map(|level| (level.offsets.clone(), level.height))
+                    .map(|level| (level.offsets.clone(), level.height, level.children.clone()))
                     .collect::<Vec<_>>(),
             )
         });
@@ -470,21 +513,30 @@ impl Menu {
         let mut x = area.x;
         let mut y = area.y;
 
+        let mut level_index = 0;
+
         for (menu, depth) in self.open() {
             let width = menu.width.resolve(area.width);
 
-            let height = levels.get(depth).map_or(0.0, |(_, height)| *height);
+            let info = levels.get(level_index);
+
+            let height = info.map_or(0.0, |(_, height, _)| *height);
 
             panels.push((Area::new(x, y, width, height), menu, depth));
 
             // the next menu starts beside the row that opened it
-            let offset = levels
-                .get(depth)
-                .and_then(|(offsets, _)| offsets.get(path[depth]).copied())
+            let offset = info
+                .and_then(|(offsets, _, _)| offsets.get(path[depth]).copied())
                 .unwrap_or(0.0);
+
+            let child = info
+                .and_then(|(_, _, children)| children.get(path[depth]).copied().flatten())
+                .unwrap_or(level_index);
 
             x += width + 2.0;
             y += offset;
+
+            level_index = child;
         }
 
         panels
@@ -652,9 +704,13 @@ impl Widget for Menu {
 
 fn select(id: &str, level: usize, index: usize) {
     let changed = Store::with(id, State::default, |state| {
+        let Some(level_index) = state.level_at(level) else {
+            return false;
+        };
+
         let selectable = state
             .levels
-            .get(level)
+            .get(level_index)
             .and_then(|level| level.selectable.get(index))
             .copied()
             .unwrap_or(false);
@@ -670,7 +726,14 @@ fn select(id: &str, level: usize, index: usize) {
         state.path.push(index);
 
         // an item with a submenu opens it right away, like the arrow key does
-        if let Some(child) = state.levels[level].children[index] {
+        let child = state
+            .levels
+            .get(level_index)
+            .and_then(|level| level.children.get(index))
+            .copied()
+            .flatten();
+
+        if let Some(child) = child {
             let first = state
                 .levels
                 .get(child)
@@ -694,7 +757,7 @@ fn move_selection(id: &str, step: isize) {
             return;
         };
 
-        let Some(level) = state.levels.get(depth) else {
+        let Some(level) = state.level(depth) else {
             return;
         };
 
@@ -704,12 +767,14 @@ fn move_selection(id: &str, step: isize) {
             return;
         }
 
+        let selectable = level.selectable.clone();
+
         let mut index = state.path[depth];
 
         for _ in 0..count {
             index = (index as isize + step).rem_euclid(count as isize) as usize;
 
-            if level.selectable[index] {
+            if selectable[index] {
                 state.path[depth] = index;
 
                 break;
@@ -788,9 +853,13 @@ fn choose(id: &str) -> bool {
 
 fn click(id: &str, level: usize, index: usize) {
     let has_child = Store::find(id, |state: &State| {
+        let Some(level_index) = state.level_at(level) else {
+            return false;
+        };
+
         state
             .levels
-            .get(level)
+            .get(level_index)
             .and_then(|level| level.children.get(index))
             .copied()
             .flatten()
@@ -810,7 +879,11 @@ fn click(id: &str, level: usize, index: usize) {
 
 fn activate(id: &str, level: usize, index: usize) {
     let (action, event) = Store::find(id, |state: &State| {
-        let Some(items) = state.levels.get(level) else {
+        let Some(level_index) = state.level_at(level) else {
+            return (None, None);
+        };
+
+        let Some(items) = state.levels.get(level_index) else {
             return (None, None);
         };
 
@@ -995,6 +1068,65 @@ mod tests {
         Menu::key("enter", Key::Enter);
 
         assert_eq!(*chosen.borrow(), vec!["b"]);
+    }
+
+    #[test]
+    fn sibling_submenus_keep_their_own_actions() {
+        let picked = Rc::new(RefCell::new(Vec::new()));
+
+        let action = |picked: &Rc<RefCell<Vec<&'static str>>>, name: &'static str| {
+            let picked = picked.clone();
+
+            move || picked.borrow_mut().push(name)
+        };
+
+        let first = Menu::new("ignored")
+            .item(MenuItem::new("a0").on_select(action(&picked, "a0")))
+            .item(MenuItem::new("a1").on_select(action(&picked, "a1")));
+
+        let second = Menu::new("ignored")
+            .item(MenuItem::new("b0").on_select(action(&picked, "b0")))
+            .item(MenuItem::new("b1").on_select(action(&picked, "b1")));
+
+        let menu = Menu::new("siblings")
+            .item(MenuItem::new("first").submenu(first))
+            .item(MenuItem::new("second").submenu(second));
+
+        draw(&menu);
+
+        // point at the second sibling, then pick its second item
+        select("siblings", 0, 1);
+        assert_eq!(Menu::path("siblings"), Some(vec![1, 0]));
+
+        Menu::key("siblings", Key::Down);
+        assert_eq!(Menu::path("siblings"), Some(vec![1, 1]));
+
+        Menu::key("siblings", Key::Enter);
+        assert_eq!(*picked.borrow(), vec!["b1"]);
+    }
+
+    #[test]
+    fn sibling_submenu_panels_use_their_own_height() {
+        let mut tall = Menu::new("ignored");
+
+        for label in ["one", "two", "three", "four"] {
+            tall = tall.item(MenuItem::new(label));
+        }
+
+        let short = Menu::new("ignored").item(MenuItem::new("only"));
+
+        let menu = Menu::new("panels")
+            .item(MenuItem::new("short").submenu(short))
+            .item(MenuItem::new("tall").submenu(tall));
+
+        draw(&menu);
+        select("panels", 0, 1);
+
+        let panels = menu.panels(Area::new(0.0, 0.0, 400.0, 400.0));
+
+        assert_eq!(panels.len(), 2);
+        assert_eq!(panels[0].0.height, 32.0 * 2.0 + 2.0 + 6.0 * 2.0);
+        assert_eq!(panels[1].0.height, 32.0 * 4.0 + 2.0 * 3.0 + 6.0 * 2.0);
     }
 
     #[test]

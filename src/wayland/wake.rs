@@ -27,4 +27,8 @@ pub fn insert(handle: &LoopHandle<'static, WaylandState>) {
         .expect("failed to insert wake ping");
 
     changes::set_waker(move || ping.ping());
+
+    // changes, windows and pastes requested while the app was starting had no
+    // waker yet; one ping makes the first dispatch process them
+    changes::mark_all();
 }

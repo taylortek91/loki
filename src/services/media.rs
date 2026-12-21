@@ -24,29 +24,15 @@ pub struct Media {
  */
 impl Service for Media {
     fn new() -> Self {
-        let mut media = Self::default();
-
-        media.update();
-
-        media
+        // start empty; the listener fills it without blocking a frame
+        Self::default()
     }
 
     // a paused player reads the same every poll; a playing one moves its position
     fn update(&mut self) -> bool {
         let before = self.active().map(|player| player.name.clone());
 
-        let mut players = Vec::new();
-
-        for name in mpris::names() {
-            players.push(MediaPlayer::read(&name));
-        }
-
-        let mut fresh = Self {
-            players,
-            active: None,
-        };
-
-        fresh.active = fresh.choose_active(before.as_deref());
+        let fresh = Self::fetch(before.as_deref());
 
         if fresh.players == self.players && fresh.active == self.active {
             return false;
@@ -65,19 +51,45 @@ impl Service for Media {
         });
 
         loop {
-            thread::sleep(Self::interval());
-
             refresh();
+
+            thread::sleep(Self::interval());
         }
+    }
+}
+
+impl Media {
+    // asks the players with no lock held
+    fn fetch(before: Option<&str>) -> Self {
+        let mut players = Vec::new();
+
+        for name in mpris::names() {
+            players.push(MediaPlayer::read(&name));
+        }
+
+        let mut fresh = Self {
+            players,
+            active: None,
+        };
+
+        fresh.active = fresh.choose_active(before);
+
+        fresh
     }
 }
 
 // a read that found nothing new redraws nothing
 fn refresh() {
+    let before = Media::read().active().map(|player| player.name.clone());
+
+    let fresh = Media::fetch(before.as_deref());
+
     let mut media = Media::write();
 
-    if !media.update() {
+    if fresh.players == media.players && fresh.active == media.active {
         media.quiet();
+    } else {
+        *media = fresh;
     }
 }
 
@@ -87,7 +99,7 @@ impl Media {
         &self.players
     }
 
-    /// the one playing, or the one shown last, or the first; none when no player is open
+    /// the one playing, or the one shown last, or the first; none when no player is open.
     pub fn active(&self) -> Option<&MediaPlayer> {
         self.players.get(self.active?)
     }

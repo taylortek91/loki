@@ -72,7 +72,7 @@ impl<T: Blend> Animation<T> {
 
     /// read in the view, and while it is still moving the window keeps drawing frames
     pub fn value(&self) -> T {
-        if self.progress() < 1.0 {
+        if self.from != self.target && self.progress() < 1.0 {
             moving::set();
         }
 
@@ -179,7 +179,16 @@ pub mod moving {
 
     // called from any thread (e.g. an input handler) asking for one more frame
     pub fn request() {
+        if crate::input::focus::drawing() != 0 {
+            // inside a draw, the window asks for its next frame in this commit
+            LOCAL.with(|moving| moving.set(true));
+
+            return;
+        }
+
+        // outside a draw there is no commit coming, so wake the event loop
         GLOBAL.store(true, Ordering::Relaxed);
+        crate::changes::mark_all();
     }
 
     // asked once after each view, so the flag only ever describes that view
@@ -187,5 +196,20 @@ pub mod moving {
         let local = LOCAL.with(|moving| moving.replace(false));
         let global = GLOBAL.swap(false, Ordering::Relaxed);
         local || global
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_animation_at_rest_does_not_request_frames() {
+        let _ = moving::take();
+
+        let animation = Animation::new(0.0f32);
+
+        assert_eq!(animation.value(), 0.0);
+        assert!(!moving::take());
     }
 }

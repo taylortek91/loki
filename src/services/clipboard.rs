@@ -67,4 +67,20 @@ impl Clipboard {
 
         requested.take()
     }
+
+    // looks at the pending paste without consuming it, so a paste that has
+    // to wait for the input method slot is not thrown away
+    pub(crate) fn paste_request() -> Option<String> {
+        PASTE_REQUESTED
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub(crate) fn has_paste_request() -> bool {
+        PASTE_REQUESTED
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+    }
 }

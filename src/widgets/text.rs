@@ -123,6 +123,10 @@ impl Widget for Text {
         Size::Fixed(cached::measure(&self.content, self.face(), self.size))
     }
 
+    fn height_for(&self, width: f32) -> Size {
+        Size::Fixed(self.height_in(width))
+    }
+
     fn height(&self) -> Size {
         /*
          * the width is only known when drawing,

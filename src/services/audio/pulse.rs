@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use libpulse_binding::callbacks::ListResult;
 use libpulse_binding::context::subscribe::InterestMaskSet;
@@ -75,6 +75,9 @@ struct Levels {
 
 // how long to wait before trying the sound server again while it is down
 const RETRY: Duration = Duration::from_secs(5);
+
+// a sound server that stops answering must not freeze the shell or its worker
+const TIMEOUT: Duration = Duration::from_secs(2);
 
 thread_local! {
     // pulse objects can't move between threads, so each thread opens its own
@@ -245,8 +248,10 @@ impl Connection {
 
         let mut connection = Self { mainloop, context };
 
+        let deadline = Instant::now() + TIMEOUT;
+
         loop {
-            if !connection.iterate() {
+            if Instant::now() >= deadline || !connection.iterate() {
                 return None;
             }
 
@@ -341,10 +346,12 @@ impl Connection {
         found.take()
     }
 
-    // blocks until pulse has answered
+    // blocks until pulse has answered, giving up after TIMEOUT
     fn wait<F: ?Sized>(&mut self, operation: Operation<F>) {
+        let deadline = Instant::now() + TIMEOUT;
+
         while operation.get_state() == operation::State::Running {
-            if !self.iterate() {
+            if Instant::now() >= deadline || !self.iterate() {
                 return;
             }
         }

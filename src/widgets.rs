@@ -40,6 +40,11 @@ pub trait Widget {
     /// how tall it wants to be.
     fn height(&self) -> Size;
 
+    /// how tall it wants to be in this width, for content whose height depends on wrapping.
+    fn height_for(&self, _width: f32) -> Size {
+        self.height()
+    }
+
     /// draws it inside this area.
     fn draw(&self, renderer: &mut Renderer, area: Area);
 

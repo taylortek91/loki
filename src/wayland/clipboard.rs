@@ -129,7 +129,9 @@ impl WaylandState {
 
     // runs on every wake, since that is when a Clipboard::paste shows up
     pub fn paste_if_asked(&mut self) {
-        let Some(text) = Clipboard::take_paste_request() else {
+        // only look at the request until it can actually be typed, so a
+        // second paste or one waiting for the slot is not silently lost
+        let Some(text) = Clipboard::paste_request() else {
             return;
         };
 
@@ -148,6 +150,10 @@ impl WaylandState {
         }
 
         let Some(seat) = self.seat.seats().next() else {
+            return;
+        };
+
+        let Some(text) = Clipboard::take_paste_request() else {
             return;
         };
 
@@ -235,5 +241,10 @@ impl Dispatch<WlCallback, ()> for WaylandState {
 
         // gives the slot back, so fcitx5 or ibus can take it again
         clipboard_paste.input_method.destroy();
+
+        // a paste that was waiting for the slot gets another try
+        if Clipboard::has_paste_request() {
+            crate::changes::mark_all();
+        }
     }
 }

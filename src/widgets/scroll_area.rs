@@ -66,7 +66,8 @@ impl ScrollArea {
 
     // how far the child can move up before its bottom edge meets the area's
     fn farthest(&self, area: Area) -> f32 {
-        let content = self.child.height().resolve(area.height);
+        let width = self.child.width().resolve(area.width);
+        let content = self.child.height_for(width).resolve(area.height);
 
         f32::max(content - area.height, 0.0)
     }
@@ -76,7 +77,7 @@ impl ScrollArea {
         let offset = offsets::get(self.id).clamp(0.0, self.farthest(area));
 
         let width = self.child.width().resolve(area.width);
-        let height = self.child.height().resolve(area.height);
+        let height = self.child.height_for(width).resolve(area.height);
 
         Area::new(area.x, area.y - offset, width, height)
     }
@@ -107,6 +108,19 @@ impl Widget for ScrollArea {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Text;
+
+    #[test]
+    fn wrapped_text_can_scroll_inside_a_scroll_area() {
+        let text = Text::new("word ".repeat(40)).wrap();
+        let area = Area::new(0.0, 0.0, 60.0, 20.0);
+
+        let scroll = ScrollArea::new("wrapped-scroll", text)
+            .width(60.0)
+            .height(20.0);
+
+        assert!(scroll.farthest(area) > 0.0);
+    }
 
     #[test]
     fn the_offset_is_read_by_name() {

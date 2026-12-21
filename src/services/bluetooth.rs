@@ -217,6 +217,47 @@ fn is_object_path(path: &str) -> bool {
         })
 }
 
+// looked up again on each call, so input handlers don't have to read the service
+fn adapter() -> Option<String> {
+    Bluetooth::read().adapter.clone()
+}
+
+fn adapter_call(method: &'static str, arguments: &[Argument]) {
+    let Some(adapter) = adapter() else {
+        return;
+    };
+
+    let arguments = arguments.to_vec();
+
+    thread::spawn(move || {
+        Bus::system().call(BLUEZ, &adapter, ADAPTER, method, &arguments);
+
+        Bluetooth::write().update();
+    });
+}
+
+// connecting can take seconds, so it runs on its own thread and the bar keeps drawing
+fn device_call(device: &str, method: &'static str) {
+    device_calls(device, &[method]);
+}
+
+// one after another, each waiting for the one before, like pairing before connecting
+fn device_calls(device: &str, methods: &[&'static str]) {
+    let Some(device) = resolve(device) else {
+        return;
+    };
+
+    let methods = methods.to_vec();
+
+    thread::spawn(move || {
+        for method in methods {
+            Bus::system().call(BLUEZ, &device, DEVICE, method, &[]);
+
+            Bluetooth::write().update();
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -267,45 +308,4 @@ mod tests {
         assert!(!is_object_path("/org//bluez"));
         assert!(!is_object_path("/org/bluez/"));
     }
-}
-
-// looked up again on each call, so input handlers don't have to read the service
-fn adapter() -> Option<String> {
-    Bluetooth::read().adapter.clone()
-}
-
-fn adapter_call(method: &'static str, arguments: &[Argument]) {
-    let Some(adapter) = adapter() else {
-        return;
-    };
-
-    let arguments = arguments.to_vec();
-
-    thread::spawn(move || {
-        Bus::system().call(BLUEZ, &adapter, ADAPTER, method, &arguments);
-
-        Bluetooth::write().update();
-    });
-}
-
-// connecting can take seconds, so it runs on its own thread and the bar keeps drawing
-fn device_call(device: &str, method: &'static str) {
-    device_calls(device, &[method]);
-}
-
-// one after another, each waiting for the one before, like pairing before connecting
-fn device_calls(device: &str, methods: &[&'static str]) {
-    let Some(device) = resolve(device) else {
-        return;
-    };
-
-    let methods = methods.to_vec();
-
-    thread::spawn(move || {
-        for method in methods {
-            Bus::system().call(BLUEZ, &device, DEVICE, method, &[]);
-
-            Bluetooth::write().update();
-        }
-    });
 }

@@ -21,7 +21,7 @@ impl Iterator for Lines {
             return None;
         }
 
-        let trimmed = line.trim_end_matches('\n');
+        let trimmed = line.trim_end_matches(['\n', '\r']);
 
         Some(String::from(trimmed))
     }
@@ -47,7 +47,14 @@ fn shell(command: &str) -> Command {
 
 /// starts a program and moves on without waiting for it
 pub fn spawn(command: &str) {
-    let mut child = shell(command).spawn().expect("failed to start command");
+    let mut child = match shell(command).spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            eprintln!("loki: failed to start command: {error}");
+
+            return;
+        }
+    };
 
     // a finished child that nobody waits for stays behind as a zombie
     thread::spawn(move || child.wait());
@@ -55,12 +62,14 @@ pub fn spawn(command: &str) {
 
 /// waits for the command to finish, so call it from a service thread, not from view()
 pub fn output(command: &str) -> String {
-    let output = shell(command).output().expect("failed to run command");
+    let Ok(output) = shell(command).output() else {
+        return String::new();
+    };
 
     let text = String::from_utf8_lossy(&output.stdout);
 
     // commands end their output with a newline that nobody wants on screen
-    let trimmed = text.trim_end_matches('\n');
+    let trimmed = text.trim_end_matches(['\n', '\r']);
 
     String::from(trimmed)
 }

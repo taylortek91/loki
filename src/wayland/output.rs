@@ -61,8 +61,16 @@ impl OutputHandler for WaylandState {
 
     // dropping a window destroys its layer surface
     fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
-        self.windows
-            .retain(|window| window.output.as_ref() != Some(&output));
+        let surfaces: Vec<_> = self
+            .windows
+            .iter()
+            .filter(|window| window.output.as_ref() == Some(&output))
+            .map(|window| window.role.wl_surface().clone())
+            .collect();
+
+        for surface in surfaces {
+            self.close(&surface);
+        }
     }
 }
 

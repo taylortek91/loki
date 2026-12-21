@@ -85,21 +85,27 @@ pub fn arrange(
 fn wrap(content: &str, font: FontRef<'static>, size: f32, width: f32) -> Vec<String> {
     let mut lines = Vec::new();
 
+    let space = measure(" ", font, size);
+
     for paragraph in content.split('\n') {
         let mut line = String::new();
+        let mut line_width = 0.0;
 
         for word in paragraph.split(' ') {
             // a word wider than the area still gets a line of its own
             if line.is_empty() {
                 line = String::from(word);
+                line_width = measure(&line, font, size);
 
                 continue;
             }
 
-            let longer = format!("{line} {word}");
+            let word_width = measure(word, font, size);
 
-            if measure(&longer, font, size) <= width {
-                line = longer;
+            if line_width + space + word_width <= width {
+                line.push(' ');
+                line.push_str(word);
+                line_width += space + word_width;
 
                 continue;
             }
@@ -107,6 +113,7 @@ fn wrap(content: &str, font: FontRef<'static>, size: f32, width: f32) -> Vec<Str
             lines.push(line);
 
             line = String::from(word);
+            line_width = word_width;
         }
 
         lines.push(line);
@@ -119,15 +126,23 @@ fn wrap(content: &str, font: FontRef<'static>, size: f32, width: f32) -> Vec<Str
 fn elide(line: &str, font: FontRef<'static>, size: f32, width: f32) -> String {
     let mut kept = String::from(line.trim_end());
 
-    loop {
-        let shortened = format!("{kept}…");
+    let mut advances: Vec<(char, f32)> = kept
+        .chars()
+        .map(|letter| (letter, font::measure_letter(font, letter, size).advance))
+        .collect();
 
-        if kept.is_empty() || measure(&shortened, font, size) <= width {
-            return shortened;
+    let mut total: f32 = advances.iter().map(|(_, advance)| *advance).sum();
+
+    let ellipsis = measure("…", font, size);
+
+    while !kept.is_empty() && total + ellipsis > width {
+        if let Some((_, advance)) = advances.pop() {
+            total -= advance;
+            kept.pop();
         }
-
-        kept.pop();
     }
+
+    format!("{kept}…")
 }
 
 // where the letters' ink starts and ends, counted from the pen's starting point

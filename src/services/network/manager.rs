@@ -23,6 +23,23 @@ pub fn primary_connection() -> Value {
     )
 }
 
+// drops the connection that currently carries the default route, if any
+pub fn deactivate_active() -> bool {
+    let primary = Bus::system().property(NAME, PATH, NAME, "PrimaryConnection");
+
+    let path = primary.text();
+
+    if path.is_empty() || path == "/" {
+        return false;
+    }
+
+    let arguments = [Argument::Path(String::from(path))];
+
+    Bus::system().call(NAME, PATH, NAME, "DeactivateConnection", &arguments);
+
+    true
+}
+
 // the wifi network a connection is joined to, as a map of its properties
 pub fn access_point(path: &str) -> Value {
     properties(path, "org.freedesktop.NetworkManager.AccessPoint")

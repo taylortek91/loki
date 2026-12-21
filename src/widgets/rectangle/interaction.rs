@@ -76,13 +76,15 @@ struct Anim {
 }
 
 thread_local! {
-    static ANIMS: RefCell<HashMap<String, Anim>> = RefCell::new(HashMap::new());
+    static ANIMS: RefCell<HashMap<(u32, String), Anim>> = RefCell::new(HashMap::new());
 }
 
 pub fn animate(id: &str, target: Visual, transition: Transition) -> Visual {
+    let key = (crate::state::State::scope(), id.to_owned());
+
     ANIMS.with_borrow_mut(|anims| {
         let now = Instant::now();
-        let anim = anims.entry(id.to_owned()).or_insert(Anim {
+        let anim = anims.entry(key).or_insert(Anim {
             from: target,
             to: target,
             started: now,

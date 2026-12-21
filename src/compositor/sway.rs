@@ -33,13 +33,24 @@ fn send(stream: &mut UnixStream, kind: u32, payload: &str) -> Option<()> {
     stream.write_all(&message).ok()
 }
 
+// a sway reply is small; anything larger is a bad or hostile header
+const MAX_REPLY: u32 = 16 * 1024 * 1024;
+
 fn receive(stream: &mut UnixStream) -> Option<String> {
     let mut header = [0; 14];
 
     stream.read_exact(&mut header).ok()?;
 
+    if &header[..6] != b"i3-ipc" {
+        return None;
+    }
+
     // the 4 bytes after "i3-ipc"
     let length = u32::from_ne_bytes(header[6..10].try_into().ok()?);
+
+    if length > MAX_REPLY {
+        return None;
+    }
 
     let mut payload = vec![0; length as usize];
 
@@ -62,9 +73,26 @@ pub fn focus_workspace(id: i64) {
     };
 
     // quotes keep a name with spaces in one piece
-    let command = format!("workspace \"{}\"", name.replace('"', "\\\""));
+    let command = format!("workspace \"{}\"", quote_name(&name));
 
     let _ = request(RUN_COMMAND, &command);
+}
+
+// escape what sway's quoted command parser treats specially, and never let a
+// newline start a second command
+fn quote_name(name: &str) -> String {
+    let mut quoted = String::new();
+
+    for character in name.chars() {
+        match character {
+            '\\' => quoted.push_str("\\\\"),
+            '"' => quoted.push_str("\\\""),
+            '\n' | '\r' => quoted.push(' '),
+            other => quoted.push(other),
+        }
+    }
+
+    quoted
 }
 
 // commands take a workspace's name, not its id
@@ -228,5 +256,13 @@ mod tests {
         assert_eq!(list[1].name.as_deref(), Some("3:web"));
         assert_eq!(list[1].windows, 0);
         assert!(list[1].urgent);
+    }
+
+    #[test]
+    fn workspace_names_are_escaped_in_commands() {
+        assert_eq!(quote_name("a b"), "a b");
+        assert_eq!(quote_name("a\"b"), "a\\\"b");
+        assert_eq!(quote_name("a\\b"), "a\\\\b");
+        assert_eq!(quote_name("a\nb"), "a b");
     }
 }

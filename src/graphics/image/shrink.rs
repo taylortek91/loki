@@ -20,15 +20,17 @@ pub fn to_cover(image: Bitmap, width: u32, height: u32) -> Bitmap {
     let new_width = ((image.width as f32 * scale).ceil() as u32).max(1);
     let new_height = ((image.height as f32 * scale).ceil() as u32).max(1);
 
-    let mut pixels = Vec::with_capacity((new_width * new_height * 4) as usize);
+    let mut pixels = Vec::with_capacity(new_width as usize * new_height as usize * 4);
 
     for y in 0..new_height {
-        let top = y * image.height / new_height;
-        let bottom = ((y + 1) * image.height / new_height).max(top + 1);
+        let top = ((u64::from(y) * u64::from(image.height)) / u64::from(new_height)) as u32;
+        let bottom = (((u64::from(y) + 1) * u64::from(image.height)) / u64::from(new_height))
+            .max(u64::from(top) + 1) as u32;
 
         for x in 0..new_width {
-            let left = x * image.width / new_width;
-            let right = ((x + 1) * image.width / new_width).max(left + 1);
+            let left = ((u64::from(x) * u64::from(image.width)) / u64::from(new_width)) as u32;
+            let right = (((u64::from(x) + 1) * u64::from(image.width)) / u64::from(new_width))
+                .max(u64::from(left) + 1) as u32;
 
             pixels.extend(average(&image, left, right, top, bottom));
         }
@@ -41,21 +43,36 @@ pub fn to_cover(image: Bitmap, width: u32, height: u32) -> Bitmap {
     }
 }
 
-// the mean of every channel over the pixels from left to right and top to bottom
+// the mean of every channel over the pixels from left to right and top to
+// bottom, weighted by alpha so transparent pixels don't darken the edges
 fn average(image: &Bitmap, left: u32, right: u32, top: u32, bottom: u32) -> [u8; 4] {
-    let mut total = [0u32; 4];
+    let mut weighted = [0u64; 3];
+    let mut alpha = 0u64;
 
     for y in top..bottom {
         for x in left..right {
-            let start = ((y * image.width + x) * 4) as usize;
+            let start = ((u64::from(y) * u64::from(image.width) + u64::from(x)) * 4) as usize;
 
-            for channel in 0..4 {
-                total[channel] += u32::from(image.pixels[start + channel]);
+            let a = u64::from(image.pixels[start + 3]);
+
+            alpha += a;
+
+            for channel in 0..3 {
+                weighted[channel] += u64::from(image.pixels[start + channel]) * a;
             }
         }
     }
 
-    let count = (right - left) * (bottom - top);
+    let count = u64::from(right - left) * u64::from(bottom - top);
 
-    total.map(|sum| (sum / count) as u8)
+    if alpha == 0 {
+        return [0, 0, 0, 0];
+    }
+
+    [
+        (weighted[0] / alpha) as u8,
+        (weighted[1] / alpha) as u8,
+        (weighted[2] / alpha) as u8,
+        (alpha / count) as u8,
+    ]
 }

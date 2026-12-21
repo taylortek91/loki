@@ -95,6 +95,9 @@ pub(crate) fn resolve(rectangle: &Rectangle) -> Resolved {
     }
 
     let Some(transition) = rectangle.interaction.transition else {
+        // keep the focus ring visible even while hovered or pressed
+        some_focus(&mut resolved);
+
         return resolved;
     };
 

@@ -174,9 +174,98 @@ impl Bluetooth {
 
     /// unpairs and removes the device, it comes back only after a new scan
     pub fn forget(device: &str) {
-        let path = Argument::Path(String::from(device));
+        let Some(path) = resolve(device) else {
+            return;
+        };
+
+        let path = Argument::Path(path);
 
         adapter_call("RemoveDevice", &[path]);
+    }
+}
+
+// accepts the device's address, name, or its d-bus object path
+fn resolve(device: &str) -> Option<String> {
+    let query = device.trim();
+
+    if is_object_path(query) {
+        return Some(String::from(query));
+    }
+
+    let devices = Bluetooth::read().devices.clone();
+
+    find_device(&devices, query)
+}
+
+fn find_device(devices: &[BluetoothDevice], query: &str) -> Option<String> {
+    devices
+        .iter()
+        .find(|device| {
+            device.address.eq_ignore_ascii_case(query) || device.name.eq_ignore_ascii_case(query)
+        })
+        .map(|device| device.path.clone())
+}
+
+fn is_object_path(path: &str) -> bool {
+    let mut characters = path.chars();
+
+    characters.next() == Some('/')
+        && (path == "/" || !path.ends_with('/'))
+        && !path.contains("//")
+        && path.chars().all(|character| {
+            character.is_ascii_alphanumeric() || character == '_' || character == '/'
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    fn device(path: &str, name: &str, address: &str) -> BluetoothDevice {
+        let properties = Value::Map(BTreeMap::from([
+            (String::from("Alias"), Value::Text(String::from(name))),
+            (String::from("Address"), Value::Text(String::from(address))),
+            (
+                String::from("Icon"),
+                Value::Text(String::from("audio-headset")),
+            ),
+            (String::from("Paired"), Value::Bool(true)),
+            (String::from("Connected"), Value::Bool(false)),
+        ]));
+
+        let interfaces = Value::Map(BTreeMap::from([(String::from(DEVICE), properties)]));
+
+        BluetoothDevice::from_interfaces(path, &interfaces)
+    }
+
+    #[test]
+    fn device_queries_find_by_address_or_name() {
+        let devices = vec![device(
+            "/org/bluez/hci0/dev_AA",
+            "Headset",
+            "AA:BB:CC:DD:EE:FF",
+        )];
+
+        assert_eq!(
+            find_device(&devices, "aa:bb:cc:dd:ee:ff").as_deref(),
+            Some("/org/bluez/hci0/dev_AA")
+        );
+        assert_eq!(
+            find_device(&devices, "headset").as_deref(),
+            Some("/org/bluez/hci0/dev_AA")
+        );
+        assert!(find_device(&devices, "unknown").is_none());
+    }
+
+    #[test]
+    fn object_paths_are_validated_before_sending() {
+        assert!(is_object_path("/org/bluez/hci0/dev_AA"));
+        assert!(is_object_path("/"));
+        assert!(!is_object_path("AA:BB:CC:DD:EE:FF"));
+        assert!(!is_object_path("/org//bluez"));
+        assert!(!is_object_path("/org/bluez/"));
     }
 }
 
@@ -206,7 +295,9 @@ fn device_call(device: &str, method: &'static str) {
 
 // one after another, each waiting for the one before, like pairing before connecting
 fn device_calls(device: &str, methods: &[&'static str]) {
-    let device = String::from(device);
+    let Some(device) = resolve(device) else {
+        return;
+    };
 
     let methods = methods.to_vec();
 

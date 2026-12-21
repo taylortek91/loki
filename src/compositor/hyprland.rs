@@ -2,7 +2,7 @@ use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::Mutex;
 
 use serde_json::Value;
 
@@ -15,7 +15,7 @@ enum ConfigProvider {
     Lua,      // hyprland.lua files
 }
 
-static HYPRLAND_CONFIG_PROVIDER: OnceLock<ConfigProvider> = OnceLock::new();
+static HYPRLAND_CONFIG_PROVIDER: Mutex<Option<ConfigProvider>> = Mutex::new(None);
 
 // hyprland keeps its sockets in a folder named after the running instance
 fn socket(name: &str) -> Option<PathBuf> {
@@ -45,57 +45,81 @@ fn request(command: &str) -> Option<String> {
     Some(reply)
 }
 
+// dispatch one focus request in the given syntax, true when hyprland accepts it
+fn dispatch(provider: ConfigProvider, target: &str) -> bool {
+    let command = match provider {
+        ConfigProvider::Hyprlang => format!("dispatch workspace {target}"),
+        ConfigProvider::Lua => format!(
+            "dispatch hl.dsp.focus({{ workspace = {} }})",
+            lua_string(target)
+        ),
+    };
+
+    request(&command).is_some_and(|reply| reply.starts_with("ok"))
+}
+
+// quote a string for lua, escaping backslashes, quotes and control characters
+fn lua_string(text: &str) -> String {
+    let mut quoted = String::from("\"");
+
+    for character in text.chars() {
+        match character {
+            '\\' => quoted.push_str("\\\\"),
+            '"' => quoted.push_str("\\\""),
+            '\n' => quoted.push_str("\\n"),
+            '\r' => quoted.push_str("\\r"),
+            '\t' => quoted.push_str("\\t"),
+            control if control.is_control() => quoted.push_str(&format!("\\{:03}", control as u32)),
+            other => quoted.push(other),
+        }
+    }
+
+    quoted.push('"');
+
+    quoted
+}
+
 pub fn focus_workspace(id: i64) {
     let Some(target) = target_of(id) else {
         return;
     };
 
-    // If provider is already cached, execute a single direct dispatch request
-    if let Some(&provider) = HYPRLAND_CONFIG_PROVIDER.get() {
-        match provider {
-            ConfigProvider::Hyprlang => {
-                let _ = request(&format!("dispatch workspace {target}"));
-            }
-            ConfigProvider::Lua => {
-                /*
-                 * since 0.56 a lua config reads dispatch as lua, so the line above
-                 * only gets a syntax error back; {:?} quotes the target as a string
-                 * with escapes lua reads the same way
-                 */
-                let _ = request(&format!(
-                    "dispatch hl.dsp.focus({{ workspace = {target:?} }})"
-                ));
-            }
-        }
+    let cached = *HYPRLAND_CONFIG_PROVIDER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+    // a cached syntax can go stale when hyprland restarts with another config
+    if let Some(provider) = cached
+        && dispatch(provider, &target)
+    {
         return;
     }
 
-    // 1st: test with legacy dispatcher
-    let reply = request(&format!("dispatch workspace {target}"));
-
-    let provider = match reply.as_deref() {
-        Some("ok") => {
-            // legacy succeeded on the first try? keep it and avoid double dispatch
-            ConfigProvider::Hyprlang
-        }
-        _ => {
-            // the legacy form failed, so ask in lua and keep it only if hyprland accepts
-            let lua_reply = request(&format!(
-                "dispatch hl.dsp.focus({{ workspace = {target:?} }})"
-            ));
-
-            let accepted = lua_reply.is_some_and(|text| text.starts_with("ok"));
-
-            // socket missing or target rejected, so try again on the next click
-            if !accepted {
-                return;
-            }
-
-            ConfigProvider::Lua
-        }
+    let other = match cached {
+        Some(ConfigProvider::Hyprlang) => ConfigProvider::Lua,
+        Some(ConfigProvider::Lua) => ConfigProvider::Hyprlang,
+        None => ConfigProvider::Hyprlang,
     };
 
-    let _ = HYPRLAND_CONFIG_PROVIDER.set(provider);
+    let accepted = if dispatch(other, &target) {
+        Some(other)
+    } else {
+        let fallback = if other == ConfigProvider::Hyprlang {
+            ConfigProvider::Lua
+        } else {
+            ConfigProvider::Hyprlang
+        };
+
+        dispatch(fallback, &target).then_some(fallback)
+    };
+
+    let Some(accepted) = accepted else {
+        return;
+    };
+
+    *HYPRLAND_CONFIG_PROVIDER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(accepted);
 }
 
 // what both dispatch forms accept, a number or name:<name>
@@ -259,5 +283,11 @@ mod tests {
         assert_eq!(list[3].id, -1337);
         assert_eq!(list[3].index, 0);
         assert_eq!(list[3].name.as_deref(), Some("chat"));
+    }
+
+    #[test]
+    fn lua_workspace_names_are_quoted_safely() {
+        assert_eq!(lua_string("3"), "\"3\"");
+        assert_eq!(lua_string("a\"b\\c\nd"), "\"a\\\"b\\\\c\\nd\"");
     }
 }

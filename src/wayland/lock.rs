@@ -102,11 +102,15 @@ impl WaylandState {
     }
 
     fn close_lock_screens(&mut self) {
-        self.windows
-            .retain(|window| !matches!(window.role, Role::Lock(_)));
+        let surfaces: Vec<_> = self
+            .windows
+            .iter()
+            .filter(|window| matches!(window.role, Role::Lock(_)))
+            .map(|window| window.role.wl_surface().clone())
+            .collect();
 
-        if self.windows.is_empty() && self.per_monitor.is_empty() {
-            self.running = false;
+        for surface in surfaces {
+            self.close(&surface);
         }
     }
 }

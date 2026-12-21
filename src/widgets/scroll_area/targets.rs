@@ -45,6 +45,9 @@ pub fn collect_targets(scroll_area: &ScrollArea, area: Area, targets: &mut Vec<T
         scroll_area
             .child
             .collect_targets(scroll_area.child_area(area), targets);
+
+        // the frame was painted at the old offset, so draw again at the new one
+        crate::animation::request_frame();
     }
 
     // the parts scrolled out of view don't react to the pointer

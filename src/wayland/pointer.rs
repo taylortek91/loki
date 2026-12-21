@@ -59,7 +59,7 @@ impl WaylandState {
         // where a popup opened from a click in this window hangs from
         match &event.kind {
             PointerEventKind::Enter { serial, .. } => {
-                self.pointer_serial = *serial;
+                self.last_input_serial = *serial;
                 self.pointer_at = Some((event.surface.clone(), x as f32, y as f32));
             }
 
@@ -69,7 +69,9 @@ impl WaylandState {
 
             PointerEventKind::Leave { .. } => self.pointer_at = None,
 
-            PointerEventKind::Press { serial, .. } => self.pointer_serial = *serial,
+            PointerEventKind::Press { serial, .. } | PointerEventKind::Release { serial, .. } => {
+                self.last_input_serial = *serial
+            }
 
             _ => {}
         }

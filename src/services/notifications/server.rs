@@ -28,6 +28,9 @@ pub fn run() {
     for method in methods {
         answer(&method);
     }
+
+    // the bus or name went away, so the shell is no longer serving notifications
+    Notifications::write().running = false;
 }
 
 fn answer(method: &Method) {
@@ -119,7 +122,15 @@ fn close(method: &Method) {
     let id = method.arguments().first().map(|id| id.number() as u32);
 
     if let Some(id) = id {
-        Notifications::write().close(id, Reason::Closed);
+        let closed = {
+            let mut notifications = Notifications::write();
+
+            notifications.close(id)
+        };
+
+        if closed {
+            announce_closed(id, Reason::Closed);
+        }
     }
 
     method.reply(&[]);

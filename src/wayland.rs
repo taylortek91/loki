@@ -121,7 +121,8 @@ struct WaylandState {
     pointer_at: Option<(WlSurface, f32, f32)>,
 
     // the serial of the last pointer event, which a popup grab needs
-    pointer_serial: u32,
+    // the newest input serial from pointer or keyboard, for popup grabs
+    last_input_serial: u32,
 
     qh: QueueHandle<WaylandState>,
 
@@ -202,7 +203,7 @@ impl WaylandApp {
             pointer_device: None,
             cursor_shown: None,
             pointer_at: None,
-            pointer_serial: 0,
+            last_input_serial: 0,
             keyboard_device: None,
 
             data_device_manager,

@@ -130,6 +130,10 @@ impl Network {
     /// drops the connection in use.
     pub fn disconnect() {
         worker::run(|| {
+            if manager::deactivate_active() {
+                return;
+            }
+
             let Some(device) = wifi::device() else {
                 return;
             };

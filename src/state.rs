@@ -132,12 +132,28 @@ impl State {
             name: String::from(name),
         };
 
-        STORE.with_borrow(|store| {
-            let entry = store.entries.get(&key)?;
-            let value = entry.value.downcast_ref::<T>()?;
+        // taken out while the caller runs, so a read can reach the store
+        // again without holding a RefCell borrow across user code
+        let entry = STORE.with_borrow_mut(|store| store.entries.remove(&key))?;
 
-            Some(read(value))
-        })
+        let value = entry.value.downcast_ref::<T>()?;
+
+        let result = read(value);
+
+        STORE.with_borrow_mut(|store| {
+            store.entries.insert(key, entry);
+        });
+
+        Some(result)
+    }
+
+    /// forgets everything kept for a window that closed.
+    pub fn forget_scope(scope: Scope) {
+        STORE.with_borrow_mut(|store| {
+            store.entries.retain(|key, _| key.scope != scope);
+
+            store.frames.remove(&scope);
+        });
     }
 
     /// forgets what is kept under this name
@@ -258,6 +274,30 @@ mod tests {
         );
 
         assert_eq!(total, 11);
+    }
+
+    #[test]
+    fn forgetting_a_scope_drops_only_its_entries() {
+        State::with_in(20, "closed", || 1u32, |_| {});
+        State::with_in(21, "open", || 2u32, |_| {});
+
+        State::forget_scope(20);
+
+        assert!(State::find_in(20, "closed", |value: &u32| *value).is_none());
+        assert_eq!(State::find_in(21, "open", |value: &u32| *value), Some(2));
+    }
+
+    #[test]
+    fn a_find_can_reach_the_store_again() {
+        State::with("outer", || String::from("value"), |_| {});
+
+        let seen = State::find("outer", |outer: &String| {
+            State::find("other", |_: &u32| 0);
+
+            outer.clone()
+        });
+
+        assert_eq!(seen, Some(String::from("value")));
     }
 
     #[test]

@@ -106,6 +106,15 @@ pub fn clear_window(window: u32) {
     });
 }
 
+/// Forget everything about a window that closed, including one-shot autofocus.
+pub fn forget_window(window: u32) {
+    clear_window(window);
+
+    INITIAL_FOCUS.with_borrow_mut(|initial| {
+        initial.retain(|(w, _)| *w != window);
+    });
+}
+
 pub fn has(id: &str) -> bool {
     FOCUS.with_borrow(|focus| matches!(focus, Some(focus) if focus.id == id))
 }

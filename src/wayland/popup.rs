@@ -87,8 +87,9 @@ impl WaylandState {
 
         let window = view();
 
-        let width = window.width.max(1.0) as i32;
-        let height = window.height.max(1.0) as i32;
+        // view sizes are in widget units, the surface and positioner use real pixels
+        let width = self.scale_factor.pixels(window.width.max(1.0)) as i32;
+        let height = self.scale_factor.pixels(window.height.max(1.0)) as i32;
 
         let Ok(positioner) = XdgPositioner::new(&self.xdg_shell) else {
             eprintln!("loki: the compositor has no xdg positioner");
@@ -134,9 +135,12 @@ impl WaylandState {
             layer.get_popup(popup.xdg_popup());
         }
 
-        // the grab lets the popup be dismissed by a click outside it or escape
-        if let Some(seat) = self.seat.seats().next() {
-            popup.xdg_popup().grab(&seat, self.pointer_serial);
+        // the grab lets the popup be dismissed by a click outside it or escape;
+        // it needs a real recent input serial, never a zero or guessed one
+        if let Some(seat) = self.seat.seats().next()
+            && self.last_input_serial != 0
+        {
+            popup.xdg_popup().grab(&seat, self.last_input_serial);
         }
 
         popup.wl_surface().commit();

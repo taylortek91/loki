@@ -169,6 +169,25 @@ impl WaylandState {
         self.windows
             .retain(|window| window.role.wl_surface() != surface);
 
+        // the surface id can be reused by a new window, so nothing from this
+        // window may survive it
+        let window_id = surface.id().protocol_id();
+
+        crate::input::focus::forget_window(window_id);
+        crate::State::forget_scope(window_id);
+
+        if self.keyboard_focus.as_ref() == Some(surface) {
+            self.keyboard_focus = None;
+        }
+
+        if self
+            .pointer_at
+            .as_ref()
+            .is_some_and(|(pointed, _, _)| pointed == surface)
+        {
+            self.pointer_at = None;
+        }
+
         // windows made per monitor come back when a monitor is plugged in again
         if self.windows.is_empty() && self.per_monitor.is_empty() {
             self.running = false;

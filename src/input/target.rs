@@ -46,6 +46,10 @@ pub struct Handlers {
 // where a widget was drawn, and what it does when the pointer uses that spot
 pub struct Target {
     pub area: Area,
+
+    // the full area before clipping, so local points keep their widget origin
+    origin: Area,
+
     pub handlers: Handlers,
 
     // turns a window position into the area's own space, undoing rotated, scaled or moved parents
@@ -70,6 +74,7 @@ impl Target {
     pub fn new(area: Area, handlers: Handlers) -> Self {
         Self {
             area,
+            origin: area,
             handlers,
             inverse: Transform::IDENTITY,
             interaction_id: None,
@@ -90,8 +95,8 @@ impl Target {
         let (local_x, local_y) = self.inverse.map(x, y);
 
         Point {
-            x: local_x - self.area.x,
-            y: local_y - self.area.y,
+            x: local_x - self.origin.x,
+            y: local_y - self.origin.y,
         }
     }
 }
@@ -103,5 +108,25 @@ impl Target {
 pub fn clip(targets: &mut [Target], area: Area) {
     for target in targets {
         target.area = target.area.intersect(area);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clipping_keeps_points_measured_from_the_widget_origin() {
+        let mut targets = vec![Target::new(
+            Area::new(10.0, 20.0, 30.0, 40.0),
+            Handlers::default(),
+        )];
+
+        // a tall child scrolled up so its top part is clipped off
+        clip(&mut targets, Area::new(10.0, 25.0, 30.0, 20.0));
+
+        let point = targets[0].point(15.0, 30.0);
+
+        assert_eq!(point, Point { x: 5.0, y: 10.0 });
     }
 }

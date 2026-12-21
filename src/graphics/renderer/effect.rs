@@ -9,6 +9,10 @@ pub const VALUE_ROWS: usize = 16;
 
 impl Renderer {
     pub fn shadow(&mut self, area: Area, radius: Corners, color: Color, blur: f32) {
+        if !blur.is_finite() || blur < 0.0 || color.a == 0 {
+            return;
+        }
+
         self.commands.push(Command::Shadow {
             area,
             radius,
@@ -27,6 +31,10 @@ impl Renderer {
         color: Color,
         blur: f32,
     ) {
+        if !blur.is_finite() || blur < 0.0 || color.a == 0 {
+            return;
+        }
+
         let Some(clip) = area.trace(radius) else {
             return;
         };
@@ -60,7 +68,7 @@ impl Renderer {
     }
 
     pub fn cut(&mut self, area: Area, radius: Corners, strength: f32) {
-        if area.width <= 0.0 || area.height <= 0.0 {
+        if !strength.is_finite() || strength <= 0.0 || area.width <= 0.0 || area.height <= 0.0 {
             return;
         }
 

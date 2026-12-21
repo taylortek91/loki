@@ -27,6 +27,9 @@ const MIME_TEXT_FORMAT: &str = "text/plain;charset=utf-8";
 // commit_string refuses anything longer, a wayland message has to fit in 4096 bytes
 const MAX_PASTE_BYTES: usize = 4000;
 
+// a huge clipboard selection must not grow the history without bound
+const MAX_CLIPBOARD_BYTES: u64 = 1024 * 1024;
+
 /*
  * a seat has one input method slot, and fcitx5 or ibus need it
  * the rest of the time, so it's only held while one paste is typed
@@ -73,7 +76,7 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for WaylandState {
             return;
         };
 
-        let Ok((mut reader, writer)) = io::pipe() else {
+        let Ok((reader, writer)) = io::pipe() else {
             return;
         };
 
@@ -91,12 +94,23 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for WaylandState {
         thread::spawn(move || {
             let mut text = String::new();
 
-            let read = reader.read_to_string(&mut text);
+            let read = reader
+                .take(MAX_CLIPBOARD_BYTES + 1)
+                .read_to_string(&mut text);
 
-            if read.is_err() {
+            if read.is_err() || text.len() as u64 > MAX_CLIPBOARD_BYTES {
                 return;
             }
-            Clipboard::write().add(text);
+
+            let mut clipboard = Clipboard::write();
+
+            if text.is_empty() {
+                clipboard.quiet();
+
+                return;
+            }
+
+            clipboard.add(text);
         });
     }
     event_created_child!(WaylandState, ExtDataControlDeviceV1, [
@@ -129,14 +143,9 @@ impl WaylandState {
 
     // runs on every wake, since that is when a Clipboard::paste shows up
     pub fn paste_if_asked(&mut self) {
-        // only look at the request until it can actually be typed, so a
-        // second paste or one waiting for the slot is not silently lost
-        let Some(text) = Clipboard::paste_request() else {
-            return;
-        };
-
-        // no input method on this compositor, so nothing can type it yet
-        let Some(manager) = &self.input_method_manager else {
+        // taken once so the length check and commit use the same text; if it
+        // cannot be typed yet it goes back for a later wake
+        let Some(text) = Clipboard::take_paste_request() else {
             return;
         };
 
@@ -144,16 +153,23 @@ impl WaylandState {
             return;
         }
 
+        // no input method on this compositor, so nothing can type it yet
+        let Some(manager) = &self.input_method_manager else {
+            Clipboard::restore_paste_request(text);
+
+            return;
+        };
+
         // a paste still waiting for its answer holds the slot, a second one would only get unavailable
         if self.clipboard_paste.is_some() {
+            Clipboard::restore_paste_request(text);
+
             return;
         }
 
         let Some(seat) = self.seat.seats().next() else {
-            return;
-        };
+            Clipboard::restore_paste_request(text);
 
-        let Some(text) = Clipboard::take_paste_request() else {
             return;
         };
 

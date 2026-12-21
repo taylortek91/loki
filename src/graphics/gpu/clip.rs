@@ -63,6 +63,27 @@ impl Gpu {
         scene.pop_layer();
     }
 
+    // clears everything inside the path, so a seeded own canvas replaces it
+    // instead of being composited over itself
+    pub(super) fn clear_shape(
+        &mut self,
+        canvas: &Texture,
+        path: &BezierPath,
+        transform: Transform,
+    ) {
+        let mut scene = Scene::new();
+
+        scene.fill(
+            Fill::NonZero,
+            affine(transform),
+            paint(Color::WHITE),
+            None,
+            &bezier(path),
+        );
+
+        self.erase_covered(&scene, canvas, 1.0);
+    }
+
     // erases everything on the canvas that lies outside the path
     pub(super) fn trim(&mut self, canvas: &Texture, path: &BezierPath, transform: Transform) {
         let window = kurbo::Rect::new(

@@ -179,7 +179,7 @@ pub mod moving {
 
     // called from any thread (e.g. an input handler) asking for one more frame
     pub fn request() {
-        if crate::input::focus::drawing() != 0 {
+        if crate::input::focus::in_frame() {
             // inside a draw, the window asks for its next frame in this commit
             LOCAL.with(|moving| moving.set(true));
 

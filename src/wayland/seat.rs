@@ -85,6 +85,8 @@ impl SeatHandler for WaylandState {
 
                 self.forget_cursor();
                 self.pointer_at = None;
+
+                self.request_frames();
             }
 
             Capability::Keyboard => {
@@ -97,6 +99,8 @@ impl SeatHandler for WaylandState {
                 for window in &self.windows {
                     focus::clear_window(window.role.wl_surface().id().protocol_id());
                 }
+
+                self.request_frames();
             }
 
             _ => {}

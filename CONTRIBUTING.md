@@ -48,7 +48,7 @@ Without Nix, `./install.sh` installs them (see the [README](README.md)).
 The tests that CI runs don't need a compositor:
 
 ```sh
-cargo test --lib
+cargo test --workspace --lib --bins
 ```
 
 For anything that draws, also run an example on a real compositor, like `cargo run --example bar`.

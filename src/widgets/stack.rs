@@ -51,7 +51,7 @@ impl Stack {
 
     fn child_area(child: &dyn Widget, area: Area) -> Area {
         let width = child.width().resolve(area.width);
-        let height = child.height().resolve(area.height);
+        let height = child.height_for(width).resolve(area.height);
 
         Area::new(area.x, area.y, width, height)
     }
@@ -70,6 +70,25 @@ impl Widget for Stack {
         let tallest = measure::height(Direction::Row, &self.children, 0.0);
 
         self.height.unwrap_or(tallest)
+    }
+
+    fn height_for(&self, width: f32) -> Size {
+        if let Some(height) = self.height {
+            return height;
+        }
+
+        let mut tallest = 0.0;
+
+        for child in &self.children {
+            let child_width = child.width().resolve(width);
+
+            match child.height_for(child_width) {
+                Size::Fixed(height) => tallest = f32::max(tallest, height),
+                Size::Parent => return Size::Parent,
+            }
+        }
+
+        Size::Fixed(tallest)
     }
 
     fn draw(&self, renderer: &mut Renderer, area: Area) {

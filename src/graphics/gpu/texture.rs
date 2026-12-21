@@ -5,7 +5,8 @@ use vello::wgpu::{
 
 pub const CANVAS: TextureUsages = TextureUsages::RENDER_ATTACHMENT
     .union(TextureUsages::TEXTURE_BINDING)
-    .union(TextureUsages::COPY_SRC);
+    .union(TextureUsages::COPY_SRC)
+    .union(TextureUsages::COPY_DST);
 
 pub const SCRATCH: TextureUsages =
     TextureUsages::STORAGE_BINDING.union(TextureUsages::TEXTURE_BINDING);
@@ -52,4 +53,16 @@ fn create(device: &Device, width: u32, height: u32, usage: TextureUsages) -> Tex
         usage,
         view_formats: &[],
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_canvas_can_be_copied_into_and_out_of() {
+        // the own-canvas blur/cut/shader path copies the main canvas into it
+        assert!(CANVAS.contains(TextureUsages::COPY_SRC));
+        assert!(CANVAS.contains(TextureUsages::COPY_DST));
+    }
 }

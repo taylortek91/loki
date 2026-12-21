@@ -26,7 +26,7 @@ const URI_LIST: &str = "text/uri-list";
 const MAX_LIST_BYTES: u64 = 1024 * 1024;
 
 struct Dropped {
-    window: u32,
+    surface: WlSurface,
     x: f32,
     y: f32,
     files: Vec<PathBuf>,
@@ -83,28 +83,27 @@ impl DataDeviceHandler for WaylandState {
         // the receive request has to reach the other program before it can write anything
         let _ = self.connection.flush();
 
-        let Some(window) = self
-            .window(&offer.surface)
-            .map(|window| window.role.wl_surface().id().protocol_id())
-        else {
-            offer.finish();
-            offer.destroy();
-
-            return;
-        };
-
+        let surface = offer.surface.clone();
         let x = offer.x as f32;
         let y = offer.y as f32;
-
-        offer.finish();
-        offer.destroy();
+        let data_offer = offer.inner().clone();
+        let finish_after_read = data_offer.version() >= 3;
 
         // reading the list happens on its own thread, so a slow or stuck
-        // drag source cannot freeze the event loop
+        // drag source cannot freeze the event loop; finish/destroy wait until
+        // the reader is done so the source doesn't stop writing early
         thread::spawn(move || {
             let mut list = String::new();
 
-            if pipe.take(MAX_LIST_BYTES).read_to_string(&mut list).is_err() {
+            let read = pipe.take(MAX_LIST_BYTES + 1).read_to_string(&mut list);
+
+            if finish_after_read {
+                data_offer.finish();
+            }
+
+            data_offer.destroy();
+
+            if read.is_err() || list.len() as u64 > MAX_LIST_BYTES {
                 return;
             }
 
@@ -118,7 +117,7 @@ impl DataDeviceHandler for WaylandState {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .push(Dropped {
-                    window,
+                    surface,
                     x,
                     y,
                     files,
@@ -197,13 +196,14 @@ impl WaylandState {
             let Some(window) = self
                 .windows
                 .iter_mut()
-                .find(|window| window.role.wl_surface().id().protocol_id() == drop.window)
+                .find(|window| window.role.wl_surface() == &drop.surface)
             else {
                 continue;
             };
 
+            let window_id = drop.surface.id().protocol_id();
             let previous = crate::input::focus::drawing();
-            crate::input::focus::start_drawing(drop.window);
+            crate::input::focus::start_drawing(window_id);
 
             let handled = window.pointer.drop_files(drop.x, drop.y, drop.files);
 

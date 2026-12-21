@@ -18,8 +18,8 @@ impl OpenWindow {
         // the view and everything it draws belong to this window, so state
         // and widget names used inside the view find this window's copies
         let window = self.role.wl_surface().id().protocol_id();
+        let _frame_scope = focus::frame_scope();
         focus::start_drawing(window);
-        crate::State::start_frame(window);
 
         let (content, reads) = frame::run_view(
             || self.view.run(),
@@ -50,6 +50,9 @@ impl OpenWindow {
 
             return;
         };
+
+        // hidden windows keep their widget state; only a real frame ages it
+        crate::State::start_frame(window);
 
         let frame = frame::build(
             root.as_ref(),

@@ -105,11 +105,19 @@ fn spawn(binary: &Path) -> io::Result<Child> {
 
         unsafe extern "C" {
             fn prctl(option: i32, ...) -> i32;
+            fn getppid() -> i32;
         }
 
-        command.pre_exec(|| {
+        let parent = std::process::id() as i32;
+
+        command.pre_exec(move || {
             if prctl(PR_SET_PDEATHSIG, SIGTERM as c_ulong) == -1 {
                 return Err(io::Error::last_os_error());
+            }
+
+            // close the race where the parent died before prctl took effect
+            if getppid() != parent {
+                return Err(io::Error::other("parent exited before pdeathsig"));
             }
 
             Ok(())

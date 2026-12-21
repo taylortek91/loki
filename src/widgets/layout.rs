@@ -66,17 +66,21 @@ impl Layout {
     }
 
     // the size of a child along the direction the layout grows in
-    fn along(&self, child: &dyn Widget) -> Size {
+    fn along_in(&self, child: &dyn Widget, area: Area) -> Size {
         match self.direction {
             Direction::Row => child.width(),
-            Direction::Column => child.height(),
+            Direction::Column => child.height_for(area.width),
         }
     }
 
     // the size of a child across the direction the layout grows in
-    fn across(&self, child: &dyn Widget) -> Size {
+    fn across_in(&self, child: &dyn Widget, area: Area) -> Size {
         match self.direction {
-            Direction::Row => child.height(),
+            Direction::Row => {
+                let width = child.width().resolve(area.width);
+
+                child.height_for(width)
+            }
             Direction::Column => child.width(),
         }
     }
@@ -95,7 +99,7 @@ impl Layout {
         let mut filling = 0;
 
         for child in &self.children {
-            match self.along(child.as_ref()) {
+            match self.along_in(child.as_ref(), area) {
                 Size::Fixed(pixels) => used += pixels,
                 Size::Parent => filling += 1,
             }
@@ -119,8 +123,8 @@ impl Layout {
         let mut used = measure::gaps(&self.children, self.gap);
 
         for child in &self.children {
-            let length = self.along(child.as_ref()).resolve(share);
-            let thickness = self.across(child.as_ref()).resolve(room);
+            let length = self.along_in(child.as_ref(), area).resolve(share);
+            let thickness = self.across_in(child.as_ref(), area).resolve(room);
 
             used += length;
 
@@ -164,6 +168,42 @@ impl Widget for Layout {
 
     fn height(&self) -> Size {
         self.height.unwrap_or(self.measured_height)
+    }
+
+    fn height_for(&self, width: f32) -> Size {
+        if let Some(height) = self.height {
+            return height;
+        }
+
+        match self.direction {
+            Direction::Column => {
+                let mut total = measure::gaps(&self.children, self.gap);
+
+                for child in &self.children {
+                    match child.height_for(width) {
+                        Size::Fixed(height) => total += height,
+                        Size::Parent => return Size::Parent,
+                    }
+                }
+
+                Size::Fixed(total)
+            }
+
+            Direction::Row => {
+                let mut tallest = 0.0;
+
+                for child in &self.children {
+                    let child_width = child.width().resolve(width);
+
+                    match child.height_for(child_width) {
+                        Size::Fixed(height) => tallest = f32::max(tallest, height),
+                        Size::Parent => return Size::Parent,
+                    }
+                }
+
+                Size::Fixed(tallest)
+            }
+        }
     }
 
     fn draw(&self, renderer: &mut Renderer, area: Area) {

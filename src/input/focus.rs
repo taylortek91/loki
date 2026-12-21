@@ -69,6 +69,29 @@ thread_local! {
 
     // inputs asking for focus with `.focused()` have started focused once
     static INITIAL_FOCUS: RefCell<HashSet<(u32, String)>> = RefCell::new(HashSet::new());
+
+    // true while a window is running its view or building its frame
+    static IN_FRAME: Cell<bool> = const { Cell::new(false) };
+}
+
+// marks the duration of one frame, resetting the drawing scope when it ends
+pub(crate) fn frame_scope() -> FrameScope {
+    IN_FRAME.set(true);
+
+    FrameScope
+}
+
+pub(crate) struct FrameScope;
+
+impl Drop for FrameScope {
+    fn drop(&mut self) {
+        IN_FRAME.set(false);
+        DRAWING.set(0);
+    }
+}
+
+pub(crate) fn in_frame() -> bool {
+    IN_FRAME.get()
 }
 
 // called before drawing a window's widgets

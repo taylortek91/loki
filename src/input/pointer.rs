@@ -103,17 +103,19 @@ impl Pointer {
             };
 
             if !same {
-                if let Some(target) = old.get(index)
-                    && let Some(handler) = &target.handlers.drag_end
-                {
-                    handler(target.point(self.x, self.y));
-                }
-
+                // the drop target leaves first, then the dragged widget ends,
+                // matching the normal end_drag order
                 if let Some(over) = self.drop_target
                     && let Some(target) = old.get(over)
                     && let Some(handler) = &target.handlers.drag_leave
                 {
                     handler();
+                }
+
+                if let Some(target) = old.get(index)
+                    && let Some(handler) = &target.handlers.drag_end
+                {
+                    handler(target.point(self.x, self.y));
                 }
 
                 self.drop_target = None;

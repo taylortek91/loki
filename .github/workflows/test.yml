@@ -27,5 +27,5 @@ jobs:
       # and still builds with no service at all
       - run: nix develop -c cargo check --no-default-features --workspace --all-targets
 
-      # only the library tests, they run without a compositor
-      - run: nix develop -c cargo test --workspace --lib
+      # library and cli tests, they run without a compositor
+      - run: nix develop -c cargo test --workspace --lib --bins

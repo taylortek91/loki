@@ -85,7 +85,13 @@ fn save(hint: &Value) -> Option<PathBuf> {
     let width = size(width)?;
     let height = size(height)?;
 
-    let channels = channels.number() as usize;
+    let channels_number = channels.number();
+
+    if !channels_number.is_finite() || channels_number.fract() != 0.0 {
+        return None;
+    }
+
+    let channels = channels_number as usize;
 
     // the spec only allows 8 bit rgb or rgba
     if bits.number() != 8.0 || !(channels == 3 || channels == 4) {
@@ -94,7 +100,7 @@ fn save(hint: &Value) -> Option<PathBuf> {
 
     let rowstride_number = rowstride.number();
 
-    if !rowstride_number.is_finite() || rowstride_number <= 0.0 {
+    if !rowstride_number.is_finite() || rowstride_number <= 0.0 || rowstride_number.fract() != 0.0 {
         return None;
     }
 

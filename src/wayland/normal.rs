@@ -6,7 +6,7 @@ use smithay_client_toolkit::shell::{
     WaylandSurface,
     xdg::window::{Window as XdgWindow, WindowConfigure, WindowDecorations, WindowHandler},
 };
-use wayland_client::{Connection, QueueHandle};
+use wayland_client::{Connection, Proxy, QueueHandle};
 
 use crate::Window;
 use crate::window::{CLOSING, REQUESTED};
@@ -20,7 +20,10 @@ impl WaylandState {
     pub fn open_normal(&mut self, name: &'static str, view: fn() -> Window) {
         let surface = self.compositor.create_surface(&self.qh);
 
+        let previous = crate::input::focus::drawing();
+        crate::input::focus::start_drawing(surface.id().protocol_id());
         let window = view();
+        crate::input::focus::start_drawing(previous);
 
         // the compositor draws the title bar when it can, loki has none of its own
         let xdg_window =

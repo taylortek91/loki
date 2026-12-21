@@ -133,7 +133,8 @@ impl Widget for Text {
          * so wrapped text without a line limit cannot know its height yet
          */
         let count = match (self.rules.wrap, self.rules.max_lines) {
-            (false, _) => 1,
+            (false, None) => self.content.split('\n').count(),
+            (false, Some(limit)) => self.content.split('\n').count().min(limit),
             (true, Some(count)) => count,
             (true, None) => return Size::Parent,
         };
@@ -168,5 +169,25 @@ impl Widget for Text {
 
             top += spacing;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explicit_newlines_count_as_lines_in_height() {
+        let one = match Text::new("a").height() {
+            Size::Fixed(height) => height,
+            Size::Parent => panic!("plain text should have a fixed height"),
+        };
+
+        let two = match Text::new("a\nb").height() {
+            Size::Fixed(height) => height,
+            Size::Parent => panic!("multiline text should have a fixed height"),
+        };
+
+        assert!(two > one * 1.5);
     }
 }

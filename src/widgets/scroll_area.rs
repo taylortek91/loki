@@ -112,13 +112,19 @@ mod tests {
 
     #[test]
     fn wrapped_text_can_scroll_inside_a_scroll_area() {
-        let text = Text::new("word ".repeat(40)).wrap();
         let area = Area::new(0.0, 0.0, 60.0, 20.0);
-
+        let text = Text::new("word ".repeat(40)).wrap();
         let scroll = ScrollArea::new("wrapped-scroll", text)
             .width(60.0)
             .height(20.0);
+        assert!(scroll.farthest(area) > 0.0);
 
+        // wrapped text inside a column must report its content height too
+        let column = crate::Column::new(vec![Box::new(Text::new("word ".repeat(40)).wrap())])
+            .width(crate::Parent);
+        let scroll = ScrollArea::new("wrapped-column", column)
+            .width(60.0)
+            .height(20.0);
         assert!(scroll.farthest(area) > 0.0);
     }
 

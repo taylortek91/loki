@@ -1,8 +1,6 @@
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::sync::Arc;
-use std::thread;
 use std::time::{Duration, Instant};
 
 use smithay_client_toolkit::reexports::calloop::{
@@ -14,21 +12,17 @@ use crate::ipc::{IpcCall, IpcHandlers, ipc_socket};
 use super::WaylandState;
 
 pub fn insert(handle: &LoopHandle<'static, WaylandState>, handlers: IpcHandlers) {
-    let handlers = Arc::new(handlers);
     let source = Generic::new(listen(), Interest::READ, Mode::Level);
 
     handle
-        .insert_source(source, move |_, listener, _state| {
-            // a failed call only loses that call, the shell keeps running;
-            // the call and its handler run on a worker so they never stall drawing
-            if let Ok((stream, _)) = listener.accept() {
-                let handlers = Arc::clone(&handlers);
-
-                thread::spawn(move || {
-                    if answer(stream, &handlers) {
-                        crate::changes::mark_all();
-                    }
-                });
+        .insert_source(source, move |_, listener, state| {
+            // a failed call only loses that call, the shell keeps running.
+            // handlers stay on the drawing thread like the docs promise, so
+            // thread-local widget APIs work; keep them quick
+            if let Ok((stream, _)) = listener.accept()
+                && answer(stream, &handlers)
+            {
+                state.request_frames();
             }
 
             Ok(PostAction::Continue)
@@ -113,9 +107,14 @@ fn answer(mut stream: UnixStream, handlers: &IpcHandlers) -> bool {
         return false;
     }
 
-    let reply = &reply.as_bytes()[..reply.len().min(MAX_REPLY_BYTES)];
+    // cut on a whole character so the client never receives broken utf-8
+    let mut limit = reply.len().min(MAX_REPLY_BYTES);
 
-    let _ = stream.write_all(reply);
+    while limit > 0 && !reply.is_char_boundary(limit) {
+        limit -= 1;
+    }
+
+    let _ = stream.write_all(&reply.as_bytes()[..limit]);
 
     true
 }

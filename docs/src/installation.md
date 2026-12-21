@@ -50,7 +50,7 @@ The `follows` line builds Loki with your system's nixpkgs, so it uses the same g
 
 ## Other distributions
 
-You need a Rust toolchain with edition 2024 support (Rust 1.85 or newer), a C compiler, `pkg-config`, and these libraries with their development headers:
+You need a Rust toolchain with edition 2024 support (Rust 1.88 or newer), a C compiler, `pkg-config`, and these libraries with their development headers:
 
 | Library | Debian / Ubuntu | Arch | Fedora |
 |---|---|---|---|

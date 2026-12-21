@@ -26,7 +26,7 @@ Before installing, check that you have what a shell needs to run:
 
 - a Wayland compositor that supports wlr-layer-shell, for example niri, Hyprland, Sway or river. GNOME doesn't support it, so Loki won't work there.
 - a GPU with Vulkan drivers.
-- a Rust toolchain with cargo, edition 2024 (Rust 1.85 or newer). Cargo has to stay on your `PATH` after the install, because `loki dev` and `loki compile` call cargo to build your shell.
+- a Rust toolchain with cargo, edition 2024 (Rust 1.88 or newer). Cargo has to stay on your `PATH` after the install, because `loki dev` and `loki compile` call cargo to build your shell.
 
 ### Manual installation
 

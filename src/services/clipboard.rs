@@ -68,13 +68,16 @@ impl Clipboard {
         requested.take()
     }
 
-    // looks at the pending paste without consuming it, so a paste that has
-    // to wait for the input method slot is not thrown away
-    pub(crate) fn paste_request() -> Option<String> {
-        PASTE_REQUESTED
+    // puts a taken paste back when it cannot be typed yet; a newer paste
+    // requested meanwhile wins
+    pub(crate) fn restore_paste_request(text: String) {
+        let mut requested = PASTE_REQUESTED
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+            .unwrap_or_else(PoisonError::into_inner);
+
+        if requested.is_none() {
+            *requested = Some(text);
+        }
     }
 
     pub(crate) fn has_paste_request() -> bool {

@@ -112,6 +112,11 @@ impl WaylandState {
         for surface in surfaces {
             self.close(&surface);
         }
+
+        // a lock-only shell with no lock surfaces (a refused lock) must still exit
+        if self.windows.is_empty() && self.per_monitor.is_empty() {
+            self.running = false;
+        }
     }
 }
 

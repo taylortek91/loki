@@ -24,7 +24,10 @@ impl WaylandState {
          * last ones; a window that starts hidden never gets a configure, so it never
          * draws, and what its first view read is all that can wake it to show
          */
+        let previous = crate::input::focus::drawing();
+        crate::input::focus::start_drawing(surface.id().protocol_id());
         let (content, reads) = frame::run_view(|| view.run(), 0, 0, self.scale_factor);
+        crate::input::focus::start_drawing(previous);
 
         // normal windows open in open_normal
         let Content::Layer(window) = content else {
@@ -156,14 +159,30 @@ impl WaylandState {
     }
 
     pub fn close(&mut self, surface: &WlSurface) {
+        let window_id = surface.id().protocol_id();
+        let mut removed = false;
+
         for window in &mut self.windows {
             if window.role.wl_surface() != surface {
                 continue;
             }
 
+            removed = true;
+
             if let Some(effect) = window.background_effect.take() {
                 effect.destroy();
             }
+
+            // let hover and drag state end while the handlers still belong to
+            // this window, instead of silently dropping them with the pointer
+            let previous = crate::input::focus::drawing();
+            crate::input::focus::start_drawing(window_id);
+            let _ = window.pointer.leave();
+            crate::input::focus::start_drawing(previous);
+        }
+
+        if !removed {
+            return;
         }
 
         self.windows
@@ -171,8 +190,6 @@ impl WaylandState {
 
         // the surface id can be reused by a new window, so nothing from this
         // window may survive it
-        let window_id = surface.id().protocol_id();
-
         crate::input::focus::forget_window(window_id);
         crate::State::forget_scope(window_id);
         crate::widgets::forget_window(window_id);

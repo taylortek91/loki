@@ -54,20 +54,23 @@ impl Service for Bluetooth {
 
     fn listen() {
         loop {
-            let fresh = Self::query();
-
-            let mut bluetooth = Self::write();
-
-            if *bluetooth == fresh {
-                bluetooth.quiet();
-            } else {
-                *bluetooth = fresh;
-            }
-
-            drop(bluetooth);
+            refresh();
 
             thread::sleep(Self::interval());
         }
+    }
+}
+
+// asks bluez with no lock held, then swaps in the new value only when it changed
+fn refresh() {
+    let fresh = Bluetooth::query();
+
+    let mut bluetooth = Bluetooth::write();
+
+    if *bluetooth == fresh {
+        bluetooth.quiet();
+    } else {
+        *bluetooth = fresh;
     }
 }
 
@@ -143,7 +146,7 @@ impl Bluetooth {
 
             Bus::system().set_property(BLUEZ, &adapter, ADAPTER, "Powered", value);
 
-            Self::write().update();
+            refresh();
         });
     }
 
@@ -232,7 +235,7 @@ fn adapter_call(method: &'static str, arguments: &[Argument]) {
     thread::spawn(move || {
         Bus::system().call(BLUEZ, &adapter, ADAPTER, method, &arguments);
 
-        Bluetooth::write().update();
+        refresh();
     });
 }
 
@@ -253,7 +256,7 @@ fn device_calls(device: &str, methods: &[&'static str]) {
         for method in methods {
             Bus::system().call(BLUEZ, &device, DEVICE, method, &[]);
 
-            Bluetooth::write().update();
+            refresh();
         }
     });
 }

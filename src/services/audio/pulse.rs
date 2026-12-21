@@ -251,7 +251,7 @@ impl Connection {
         let deadline = Instant::now() + TIMEOUT;
 
         loop {
-            if Instant::now() >= deadline || !connection.iterate() {
+            if Instant::now() >= deadline || !connection.pump() {
                 return None;
             }
 
@@ -260,6 +260,8 @@ impl Connection {
                 State::Failed | State::Terminated => return None,
                 _ => {}
             }
+
+            thread::sleep(Duration::from_millis(2));
         }
     }
 
@@ -346,14 +348,16 @@ impl Connection {
         found.take()
     }
 
-    // blocks until pulse has answered, giving up after TIMEOUT
+    // waits until pulse has answered, giving up after a real TIMEUT deadline
     fn wait<F: ?Sized>(&mut self, operation: Operation<F>) {
         let deadline = Instant::now() + TIMEOUT;
 
         while operation.get_state() == operation::State::Running {
-            if Instant::now() >= deadline || !self.iterate() {
+            if Instant::now() >= deadline || !self.pump() {
                 return;
             }
+
+            thread::sleep(Duration::from_millis(2));
         }
     }
 
@@ -364,6 +368,13 @@ impl Connection {
     // false once the connection to the sound server is broken
     fn iterate(&mut self) -> bool {
         let result = self.mainloop.iterate(true);
+
+        matches!(result, IterateResult::Success(_))
+    }
+
+    // one non-blocking step, so callers can enforce a deadline with poll + sleep
+    fn pump(&mut self) -> bool {
+        let result = self.mainloop.iterate(false);
 
         matches!(result, IterateResult::Success(_))
     }

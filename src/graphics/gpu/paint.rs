@@ -165,14 +165,18 @@ impl Gpu {
 
         self.run_clipped(commands, &own, clips);
 
-        match clipped_to {
+        match &clipped_to {
             Clipped::Rectangle(area, radius, transform) => {
-                if let Some(path) = area.trace(radius) {
-                    self.trim(&own, &path, transform);
+                if let Some(path) = area.trace(*radius) {
+                    self.trim(&own, &path, *transform);
+                    self.clear_shape(canvas, &path, *transform);
                 }
             }
 
-            Clipped::Path(path, transform) => self.trim(&own, &path, transform),
+            Clipped::Path(path, transform) => {
+                self.trim(&own, path, *transform);
+                self.clear_shape(canvas, path, *transform);
+            }
 
             Clipped::Nothing => {}
         }

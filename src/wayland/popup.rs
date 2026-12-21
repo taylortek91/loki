@@ -11,7 +11,7 @@ use smithay_client_toolkit::{
         popup::{ConfigureKind, Popup, PopupConfigure, PopupHandler},
     },
 };
-use wayland_client::{Connection, QueueHandle};
+use wayland_client::{Connection, Proxy, QueueHandle};
 
 use crate::Window;
 use crate::window::POPUPS;
@@ -85,7 +85,10 @@ impl WaylandState {
             return;
         };
 
+        let previous = crate::input::focus::drawing();
+        crate::input::focus::start_drawing(parent_surface.id().protocol_id());
         let window = view();
+        crate::input::focus::start_drawing(previous);
 
         // view sizes are in widget units, the surface and positioner use real pixels
         let width = self.scale_factor.pixels(window.width.max(1.0)) as i32;

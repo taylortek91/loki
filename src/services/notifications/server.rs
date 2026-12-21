@@ -20,17 +20,29 @@ pub fn run() {
     let methods = bus.methods(PATH, INTERFACE);
 
     if !bus.own(NAME) {
+        set_running(false);
+
         return;
     }
 
-    Notifications::write().running = true;
+    set_running(true);
 
     for method in methods {
         answer(&method);
     }
 
     // the bus or name went away, so the shell is no longer serving notifications
-    Notifications::write().running = false;
+    set_running(false);
+}
+
+fn set_running(running: bool) {
+    let mut notifications = Notifications::write();
+
+    if notifications.running == running {
+        notifications.quiet();
+    } else {
+        notifications.running = running;
+    }
 }
 
 fn answer(method: &Method) {

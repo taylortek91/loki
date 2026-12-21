@@ -101,8 +101,9 @@ fn decode(key: Key) {
      */
     let target = cover.or_else(largest_screen);
 
-    // a broken file stays empty instead of taking the shell down
-    let Some(image) = read_for(path, target) else {
+    // a broken file stays empty instead of taking the shell down; svgs only
+    // get a real display size from an explicit thumbnail, never the monitor max
+    let Some(image) = read_for(path, *cover) else {
         return;
     };
 

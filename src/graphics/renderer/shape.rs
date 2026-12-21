@@ -156,6 +156,10 @@ impl Renderer {
         gradient: &Gradient,
         cap: Cap,
     ) {
+        if !thickness.is_finite() || thickness <= 0.0 || gradient.is_empty() {
+            return;
+        }
+
         self.commands.push(Command::StrokeGradient {
             path: path.clone(),
             area,

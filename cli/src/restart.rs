@@ -32,21 +32,73 @@ fn stop() {
     let mut signalled = false;
 
     for pid in pids {
-        match Command::new("kill")
-            .arg("-TERM")
-            .arg(pid.to_string())
-            .status()
-        {
-            Ok(status) if status.success() => signalled = true,
-
-            Ok(status) => eprintln!("failed to stop process {pid}: kill exited with {status}"),
-
-            Err(error) => eprintln!("failed to run kill: {error}"),
+        if terminate(pid) {
+            signalled = true;
+        } else {
+            eprintln!("failed to stop process {pid}");
         }
     }
 
     if signalled {
         wait_until_stopped();
+    }
+}
+
+// use a pidfd where the kernel has one, so a reused pid can never be signalled
+fn terminate(pid: u32) -> bool {
+    #[cfg(target_os = "linux")]
+    if let Some(result) = terminate_pidfd(pid) {
+        return result;
+    }
+
+    match Command::new("kill")
+        .arg("-TERM")
+        .arg(pid.to_string())
+        .status()
+    {
+        Ok(status) => status.success(),
+
+        Err(error) => {
+            eprintln!("failed to run kill: {error}");
+
+            false
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn terminate_pidfd(pid: u32) -> Option<bool> {
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) };
+
+    if fd < 0 {
+        let error = std::io::Error::last_os_error();
+
+        return match error.raw_os_error() {
+            Some(libc::ESRCH) => Some(false),
+            _ => None,
+        };
+    }
+
+    let sent = unsafe {
+        libc::syscall(
+            libc::SYS_pidfd_send_signal,
+            fd,
+            libc::SIGTERM,
+            std::ptr::null::<libc::c_void>(),
+            0,
+        )
+    } == 0;
+
+    let error = std::io::Error::last_os_error();
+
+    unsafe { libc::close(fd as libc::c_int) };
+
+    if sent {
+        Some(true)
+    } else if error.raw_os_error() == Some(libc::ESRCH) {
+        Some(false)
+    } else {
+        None
     }
 }
 

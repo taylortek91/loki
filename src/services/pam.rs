@@ -7,7 +7,7 @@ mod tests;
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering, compiler_fence};
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
@@ -121,15 +121,54 @@ impl Pam {
 
 type Completion = fn(&Arc<Session>, &PamResult);
 
+// overwrite secret bytes before the string is freed
+pub(super) fn wipe_string(text: &mut String) {
+    unsafe {
+        for byte in text.as_bytes_mut() {
+            std::ptr::write_volatile(byte, 0);
+        }
+    }
+
+    compiler_fence(Ordering::SeqCst);
+    text.clear();
+}
+
+pub(super) fn wipe_bytes(bytes: &mut Vec<u8>) {
+    for byte in bytes.iter_mut() {
+        unsafe { std::ptr::write_volatile(byte, 0) };
+    }
+
+    compiler_fence(Ordering::SeqCst);
+    bytes.clear();
+}
+
+// keeps a password wiped however the attempt ends, including early errors
+struct Secret(Option<String>);
+
+impl Secret {
+    fn as_deref(&self) -> Option<&str> {
+        self.0.as_deref()
+    }
+}
+
+impl Drop for Secret {
+    fn drop(&mut self) {
+        if let Some(password) = &mut self.0 {
+            wipe_string(password);
+        }
+    }
+}
+
 pub(super) fn start(
     config: PamConfig,
     password: Option<String>,
     session: Arc<Session>,
     completed: Option<Completion>,
 ) -> Result<(), PamError> {
+    let password = Secret(password);
     let config = config.prepare()?;
     if password
-        .as_ref()
+        .as_deref()
         .is_some_and(|password| password.contains('\0'))
     {
         return Err(PamError::InvalidInput("response"));
@@ -173,6 +212,10 @@ pub(super) fn start(
                     "authentication worker panicked",
                 )))
             });
+
+            // wipe before the worker reports a result, not only when it exits
+            drop(password);
+
             finish(&current, result, completed);
         });
 

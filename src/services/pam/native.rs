@@ -260,6 +260,8 @@ unsafe fn answer(
                 return PAM_CONV_ERR;
             };
             let text = unsafe { strdup(response.as_ptr()) };
+            let mut bytes = response.into_bytes_with_nul();
+            super::wipe_bytes(&mut bytes);
             if text.is_null() {
                 return PAM_BUF_ERR;
             }

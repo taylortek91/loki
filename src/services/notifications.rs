@@ -6,6 +6,9 @@ pub use notification::{Action, Notification, Urgency};
 
 use crate::Service;
 
+// keep a flooding program from growing the list without bound
+const MAX_NOTIFICATIONS: usize = 500;
+
 /// the notifications on screen, and the daemon that takes them from other programs.
 pub struct Notifications {
     list: Vec<Notification>,
@@ -165,6 +168,17 @@ impl Notifications {
             *old = notification;
 
             return replaces_id;
+        }
+
+        // a sender flooding notifications must not grow memory or saved images forever
+        if self.list.len() >= MAX_NOTIFICATIONS
+            && let Some(oldest) = self.list.first()
+        {
+            image_hint::remove(&oldest.image);
+        }
+
+        if self.list.len() >= MAX_NOTIFICATIONS {
+            self.list.remove(0);
         }
 
         let id = self.next_id;

@@ -42,17 +42,22 @@ impl Signal {
 impl Bus {
     /// waits for each matching signal, so call it from a service thread, not from view()
     pub fn signals(&self, interface: &str, name: &str) -> Signals {
-        let rule = MatchRule::builder()
-            .msg_type(Type::Signal)
-            .interface(interface)
-            .expect("failed to watch signals: bad interface name")
-            .member(name)
-            .expect("failed to watch signals: bad signal name")
-            .build();
+        let rule = (|| {
+            Some(
+                MatchRule::builder()
+                    .msg_type(Type::Signal)
+                    .interface(interface)
+                    .ok()?
+                    .member(name)
+                    .ok()?
+                    .build(),
+            )
+        })();
 
-        let messages = self
-            .connection
-            .and_then(|connection| MessageIterator::for_match_rule(rule, connection, None).ok());
+        let messages = rule.and_then(|rule| {
+            self.connection
+                .and_then(|connection| MessageIterator::for_match_rule(rule, connection, None).ok())
+        });
 
         Signals { messages }
     }

@@ -1,5 +1,7 @@
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::{Mutex, PoisonError};
+use std::thread;
 
 use smithay_client_toolkit::data_device_manager::{
     WritePipe,
@@ -19,6 +21,20 @@ use super::WaylandState;
 
 // file managers offer dragged files as a list of file:// links
 const URI_LIST: &str = "text/uri-list";
+
+// a broken source that streams forever must not grow the shell without bound
+const MAX_LIST_BYTES: u64 = 1024 * 1024;
+
+struct Dropped {
+    window: u32,
+    x: f32,
+    y: f32,
+    files: Vec<PathBuf>,
+}
+
+// drops arrive from their reading threads here; the event loop wakes and
+// hands them to the window, so a slow drag source never stalls drawing
+static DROPPED: Mutex<Vec<Dropped>> = Mutex::new(Vec::new());
 
 impl DataDeviceHandler for WaylandState {
     fn enter(
@@ -67,53 +83,49 @@ impl DataDeviceHandler for WaylandState {
         // the receive request has to reach the other program before it can write anything
         let _ = self.connection.flush();
 
-        /*
-         * blocks the event loop until the other program has written
-         * the list, which is instant for file managers; read it on the loop if
-         * a slow source ever stalls a frame
-         */
-        let mut list = String::new();
-
-        // a broken source that streams forever must not grow the shell without bound
-        let read = pipe.take(1024 * 1024).read_to_string(&mut list);
-
-        offer.finish();
-        offer.destroy();
-
-        if read.is_err() {
-            return;
-        }
-
-        let files = parse(&list);
-
-        if files.is_empty() {
-            return;
-        }
-
-        let surface = offer.surface.clone();
-
-        let Some(window_id) = self
-            .window(&surface)
+        let Some(window) = self
+            .window(&offer.surface)
             .map(|window| window.role.wl_surface().id().protocol_id())
         else {
+            offer.finish();
+            offer.destroy();
+
             return;
         };
-
-        let previous = crate::input::focus::drawing();
-        crate::input::focus::start_drawing(window_id);
 
         let x = offer.x as f32;
         let y = offer.y as f32;
 
-        let handled = self
-            .window(&surface)
-            .is_some_and(|window| window.pointer.drop_files(x, y, files));
+        offer.finish();
+        offer.destroy();
 
-        crate::input::focus::start_drawing(previous);
+        // reading the list happens on its own thread, so a slow or stuck
+        // drag source cannot freeze the event loop
+        thread::spawn(move || {
+            let mut list = String::new();
 
-        if handled {
-            self.request_frame_on(&surface);
-        }
+            if pipe.take(MAX_LIST_BYTES).read_to_string(&mut list).is_err() {
+                return;
+            }
+
+            let files = parse(&list);
+
+            if files.is_empty() {
+                return;
+            }
+
+            DROPPED
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(Dropped {
+                    window,
+                    x,
+                    y,
+                    files,
+                });
+
+            crate::changes::mark_all();
+        });
     }
 }
 
@@ -171,6 +183,36 @@ impl DataSourceHandler for WaylandState {
 impl WaylandState {
     fn drag_offer(&self) -> Option<DragOffer> {
         self.data_device.as_ref()?.data().drag_offer()
+    }
+
+    // wakes up with finished drops, and hands them to the window they landed on
+    pub fn process_dropped(&mut self) {
+        let drops: Vec<Dropped> = {
+            let mut queue = DROPPED.lock().unwrap_or_else(PoisonError::into_inner);
+
+            std::mem::take(&mut *queue)
+        };
+
+        for drop in drops {
+            let Some(window) = self
+                .windows
+                .iter_mut()
+                .find(|window| window.role.wl_surface().id().protocol_id() == drop.window)
+            else {
+                continue;
+            };
+
+            let previous = crate::input::focus::drawing();
+            crate::input::focus::start_drawing(drop.window);
+
+            let handled = window.pointer.drop_files(drop.x, drop.y, drop.files);
+
+            crate::input::focus::start_drawing(previous);
+
+            if handled {
+                window.request_frame();
+            }
+        }
     }
 }
 

@@ -54,6 +54,9 @@ const NAME: &str = "tooltip";
 // reach the store itself: the next frame moves the tooltip from pending to shown
 static READY: AtomicU64 = AtomicU64::new(0);
 
+// the newest generation, so a stale delay that wakes late does not wake every window
+static LATEST: AtomicU64 = AtomicU64::new(0);
+
 fn with<R>(run: impl FnOnce(&mut Kept) -> R) -> R {
     crate::State::with_in(0, NAME, Kept::default, run)
 }
@@ -78,8 +81,15 @@ pub(crate) fn enter(text: &str, area: Area) {
         generation
     });
 
+    LATEST.store(generation, Ordering::Relaxed);
+
     std::thread::spawn(move || {
         std::thread::sleep(DELAY);
+
+        // the hover moved on while this delay was waiting, so it changed nothing
+        if LATEST.load(Ordering::Relaxed) != generation {
+            return;
+        }
 
         // the newest waiting delay wins, an older one that wakes late does not
         READY.fetch_max(generation, Ordering::Relaxed);
@@ -93,7 +103,7 @@ pub(crate) fn enter(text: &str, area: Area) {
 pub(crate) fn leave(area: Area) {
     let mut changed = false;
 
-    with(|kept| {
+    let generation = with(|kept| {
         kept.generation += 1;
 
         if kept
@@ -112,7 +122,11 @@ pub(crate) fn leave(area: Area) {
             kept.shown = None;
             changed = true;
         }
+
+        kept.generation
     });
+
+    LATEST.store(generation, Ordering::Relaxed);
 
     if changed {
         crate::changes::mark_all();
@@ -177,11 +191,15 @@ impl Tooltip {
     pub fn hide() {
         let mut changed = false;
 
-        with(|kept| {
+        let generation = with(|kept| {
             kept.generation += 1;
 
             changed = kept.pending.take().is_some() || kept.shown.take().is_some();
+
+            kept.generation
         });
+
+        LATEST.store(generation, Ordering::Relaxed);
 
         if changed {
             request_frame();

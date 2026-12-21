@@ -57,13 +57,24 @@ impl Bus {
      */
     /// every method an object offers on this interface.
     pub fn methods(&self, path: &str, interface: &str) -> Methods {
-        let rule = MatchRule::builder()
-            .msg_type(Type::MethodCall)
-            .path(path)
-            .expect("failed to watch method calls: bad path")
-            .interface(interface)
-            .expect("failed to watch method calls: bad interface name")
-            .build();
+        let rule = (|| {
+            Some(
+                MatchRule::builder()
+                    .msg_type(Type::MethodCall)
+                    .path(path)
+                    .ok()?
+                    .interface(interface)
+                    .ok()?
+                    .build(),
+            )
+        })();
+
+        let Some(rule) = rule else {
+            return Methods {
+                connection: self.connection,
+                messages: None,
+            };
+        };
 
         let messages = self
             .connection

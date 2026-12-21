@@ -121,8 +121,24 @@ fn grouped(
 }
 
 fn object_path(path: &str) -> Variant<'static> {
-    let path = ObjectPath::try_from(String::from(path))
-        .expect("failed to use object path: it must look like /org/example");
+    // a bad path must not panic the shell; sending it as a plain string lets
+    // d-bus reject the call with a normal error instead
+    match ObjectPath::try_from(String::from(path)) {
+        Ok(path) => Variant::ObjectPath(path),
+        Err(_) => Variant::from(String::from(path)),
+    }
+}
 
-    Variant::ObjectPath(path)
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_invalid_object_path_becomes_a_plain_string() {
+        assert!(matches!(object_path("not a path"), Variant::Str(_)));
+        assert!(matches!(
+            object_path("/org/example/ok"),
+            Variant::ObjectPath(_)
+        ));
+    }
 }

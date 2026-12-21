@@ -1,4 +1,6 @@
+use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::Duration;
 
 use crate::animation::request_frame;
@@ -57,6 +59,52 @@ static READY: AtomicU64 = AtomicU64::new(0);
 // the newest generation, so a stale delay that wakes late does not wake every window
 static LATEST: AtomicU64 = AtomicU64::new(0);
 
+/*
+ * one shared timer thread for the whole shell: rapid hovering over widgets
+ * only sends it a new generation instead of spawning a sleeping thread each
+ * time. the newest generation restarts the delay, and only the one that is
+ * still latest when the delay runs out wakes the windows.
+ */
+static TIMER: LazyLock<Sender<u64>> = LazyLock::new(|| {
+    let (sender, receiver) = mpsc::channel::<u64>();
+
+    let spawned = std::thread::Builder::new()
+        .name(String::from("loki-tooltip"))
+        .spawn(move || {
+            while let Ok(mut generation) = receiver.recv() {
+                loop {
+                    match receiver.recv_timeout(DELAY) {
+                        Ok(newer) => generation = newer,
+
+                        Err(RecvTimeoutError::Timeout) => {
+                            if generation != 0 && LATEST.load(Ordering::Relaxed) == generation {
+                                READY.fetch_max(generation, Ordering::Relaxed);
+                                crate::changes::mark_all();
+                            }
+
+                            break;
+                        }
+
+                        Err(RecvTimeoutError::Disconnected) => return,
+                    }
+                }
+            }
+        });
+
+    if let Err(error) = spawned {
+        eprintln!("loki: failed to start the tooltip timer: {error}");
+    }
+
+    sender
+});
+
+// arms the shared timer for this generation
+fn arm(generation: u64) {
+    if let Err(error) = TIMER.send(generation) {
+        eprintln!("loki: the tooltip timer stopped: {error}");
+    }
+}
+
 fn with<R>(run: impl FnOnce(&mut Kept) -> R) -> R {
     crate::State::with_in(0, NAME, Kept::default, run)
 }
@@ -82,21 +130,7 @@ pub(crate) fn enter(text: &str, area: Area) {
     });
 
     LATEST.store(generation, Ordering::Relaxed);
-
-    std::thread::spawn(move || {
-        std::thread::sleep(DELAY);
-
-        // the hover moved on while this delay was waiting, so it changed nothing
-        if LATEST.load(Ordering::Relaxed) != generation {
-            return;
-        }
-
-        // the newest waiting delay wins, an older one that wakes late does not
-        READY.fetch_max(generation, Ordering::Relaxed);
-
-        // every window draws again, so the tooltip window sees it
-        crate::changes::mark_all();
-    });
+    arm(generation);
 }
 
 // the pointer left: the tooltip of that widget waits no more, and one that shows hides

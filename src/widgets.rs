@@ -32,6 +32,11 @@ pub use text::Text;
 pub use text_input::TextInput;
 pub use tooltip::Tooltip;
 
+// drops widget state tied to a window that closed
+pub(crate) fn forget_window(scope: u32) {
+    rectangle::forget_window(scope);
+}
+
 /// anything that can sit in a window: it has a size, draws, and can take input.
 pub trait Widget {
     /// how wide it wants to be.

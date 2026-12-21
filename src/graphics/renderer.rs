@@ -37,6 +37,14 @@ impl Renderer {
         self.commands
     }
 
+    // device pixels per logical pixel, so widgets can pick sharp image sizes
+    pub(crate) fn scale(&self) -> f32 {
+        let x = self.transform.sx.hypot(self.transform.ky);
+        let y = self.transform.kx.hypot(self.transform.sy);
+
+        x.max(y).max(1.0)
+    }
+
     pub fn group(&self) -> Self {
         Self {
             commands: Vec::new(),
@@ -131,5 +139,11 @@ mod tests {
 
         assert_eq!(area, Area::new(0.0, 0.0, 200.0, 100.0));
         assert_eq!(transform.map(area.width, area.height), (375.0, 187.5));
+    }
+
+    #[test]
+    fn scale_reports_device_pixels_per_logical_pixel() {
+        assert_eq!(Renderer::new(1.0).scale(), 1.0);
+        assert_eq!(Renderer::new(2.0).scale(), 2.0);
     }
 }

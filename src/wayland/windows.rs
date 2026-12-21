@@ -175,6 +175,7 @@ impl WaylandState {
 
         crate::input::focus::forget_window(window_id);
         crate::State::forget_scope(window_id);
+        crate::widgets::forget_window(window_id);
 
         if self.keyboard_focus.as_ref() == Some(surface) {
             self.keyboard_focus = None;

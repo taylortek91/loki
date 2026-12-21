@@ -18,6 +18,11 @@ use super::Widget;
 
 use corners::Rounding;
 
+// drops widget state tied to a window that closed
+pub(crate) fn forget_window(scope: u32) {
+    interaction::forget(scope);
+}
+
 /// the box everything is built from: a filled, bordered, rounded area that can
 /// hold a child, take input and react to the pointer.
 pub struct Rectangle {

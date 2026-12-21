@@ -59,13 +59,16 @@ impl Widget for Icon {
             renderer.rectangle(area, background, self.radius.into());
         }
 
+        // pick the icon and decode it for the real pixels on screen, so it stays
+        // sharp on HiDPI outputs
+        let pixels = (self.size * renderer.scale()).ceil().max(1.0) as u32;
+
         // an icon the theme does not have draws nothing, the rest of the shell stays
-        let Some(path) = Icons::path(&self.name, self.size as u32) else {
+        let Some(path) = Icons::path(&self.name, pixels) else {
             return;
         };
 
         // a small copy is enough for an icon, and decodes far quicker
-        let pixels = self.size as u32;
         let Some(image) = image::load(&path, Some((pixels, pixels)), 0) else {
             return;
         };

@@ -114,6 +114,13 @@ pub fn animate(id: &str, target: Visual, transition: Transition) -> Visual {
     })
 }
 
+// drops the animations of a window that closed
+pub(crate) fn forget(scope: u32) {
+    ANIMS.with_borrow_mut(|anims| {
+        anims.retain(|(window, _), _| *window != scope);
+    });
+}
+
 fn progress(anim: Anim, now: Instant) -> f32 {
     if anim.duration.is_zero() {
         return 1.0;

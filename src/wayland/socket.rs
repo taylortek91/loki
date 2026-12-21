@@ -1,5 +1,7 @@
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::time::{Duration, Instant};
 
@@ -43,6 +45,9 @@ fn listen() -> UnixListener {
 
     let listener = UnixListener::bind(&path).expect("failed to create ipc socket");
 
+    // only the user may reach the socket, even if the runtime folder is looser than it should be
+    let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+
     // the event loop only wakes this up when a client is waiting, so accept must never block
     listener
         .set_nonblocking(true)
@@ -58,7 +63,31 @@ const MAX_REPLY_BYTES: usize = 1024 * 1024;
 
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(1);
 
+// only accept calls from this user's own processes
+#[cfg(target_os = "linux")]
+fn same_user(stream: &UnixStream) -> bool {
+    let mut credentials: libc::ucred = unsafe { std::mem::zeroed() };
+    let mut length = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+
+    let result = unsafe {
+        libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            (&mut credentials as *mut libc::ucred).cast(),
+            &mut length,
+        )
+    };
+
+    result == 0 && credentials.uid == unsafe { libc::getuid() }
+}
+
 fn answer(mut stream: UnixStream, handlers: &IpcHandlers) -> bool {
+    #[cfg(target_os = "linux")]
+    if !same_user(&stream) {
+        return false;
+    }
+
     let deadline = Instant::now() + ANSWER_TIMEOUT;
 
     // read until the client's sending side closes, with one total deadline:

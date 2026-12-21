@@ -60,8 +60,13 @@ impl Icons {
 
         let named = Path::new(name);
 
-        if named.is_absolute() && named.exists() {
-            return Some(named.to_path_buf());
+        if named.is_absolute() {
+            return named.is_file().then(|| named.to_path_buf());
+        }
+
+        // a theme icon is a single file name, never a path that could climb out of the theme
+        if name.contains('/') || name.contains('\\') || name == "." || name == ".." {
+            return None;
         }
 
         let key = (String::from(name), size);
@@ -187,9 +192,24 @@ fn gtk_icon_theme() -> Option<String> {
     None
 }
 
+fn valid_theme_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.chars().any(char::is_control)
+}
+
 // the theme asked for, then the ones it inherits from, then hicolor
 fn theme_chain() -> Vec<String> {
-    let mut chain = vec![Icons::theme()];
+    let theme = Icons::theme();
+
+    let mut chain = if valid_theme_name(&theme) {
+        vec![theme]
+    } else {
+        Vec::new()
+    };
 
     let mut index = 0;
 
@@ -199,7 +219,7 @@ fn theme_chain() -> Vec<String> {
         index += 1;
 
         for parent in inherits(&theme) {
-            if !chain.contains(&parent) {
+            if valid_theme_name(&parent) && !chain.contains(&parent) {
                 chain.push(parent);
             }
         }
@@ -239,6 +259,16 @@ fn inherits(theme: &str) -> Vec<String> {
     }
 
     Vec::new()
+}
+
+fn safe_relative_path(path: &str) -> bool {
+    let path = Path::new(path);
+
+    !path.is_absolute()
+        && !path.as_os_str().is_empty()
+        && path
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
 }
 
 // one directory a theme keeps icons in
@@ -317,7 +347,7 @@ fn directories(theme_root: &Path) -> Vec<Directory> {
             listed.extend(
                 value
                     .split(',')
-                    .filter(|dir| !dir.is_empty())
+                    .filter(|dir| !dir.is_empty() && safe_relative_path(dir))
                     .map(String::from),
             );
         }

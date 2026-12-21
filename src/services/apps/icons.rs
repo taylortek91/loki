@@ -48,8 +48,21 @@ pub fn read_icon_folders() -> Vec<Vec<PathBuf>> {
  * the theme and every theme it inherits from, nearest first; a theme lists
  * them in its index.theme, like "Inherits=Papirus-Dark,hicolor"
  */
+fn valid_theme_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.chars().any(char::is_control)
+}
+
 fn inherited(theme: &str, roots: &[PathBuf]) -> Vec<String> {
-    let mut themes = vec![String::from(theme)];
+    let mut themes = if valid_theme_name(theme) {
+        vec![String::from(theme)]
+    } else {
+        Vec::new()
+    };
 
     let mut next = 0;
 
@@ -59,7 +72,7 @@ fn inherited(theme: &str, roots: &[PathBuf]) -> Vec<String> {
         next += 1;
 
         for parent in parents(&current, roots) {
-            if !themes.contains(&parent) {
+            if valid_theme_name(&parent) && !themes.contains(&parent) {
                 themes.push(parent);
             }
         }
@@ -135,7 +148,15 @@ fn size(path: &Path) -> u32 {
 // the theme gtk is set to, which most desktops share
 fn user_theme() -> Option<String> {
     let config = match env::var("XDG_CONFIG_HOME") {
-        Ok(dir) if !dir.is_empty() => PathBuf::from(dir),
+        Ok(dir) => {
+            let path = PathBuf::from(dir);
+
+            if path.is_absolute() {
+                path
+            } else {
+                PathBuf::from(env::var("HOME").ok()?).join(".config")
+            }
+        }
         _ => PathBuf::from(env::var("HOME").ok()?).join(".config"),
     };
 
@@ -197,6 +218,17 @@ fn parse_icon_folder_names(index_theme: &str) -> Vec<&str> {
                 continue;
             }
 
+            // a theme lists folders inside itself, never paths that climb out
+            let path = Path::new(icon_folder_name);
+
+            if path.is_absolute()
+                || !path
+                    .components()
+                    .all(|part| matches!(part, std::path::Component::Normal(_)))
+            {
+                continue;
+            }
+
             icon_folder_names.push(icon_folder_name);
         }
     }
@@ -217,6 +249,16 @@ fn read_theme_icon_folders(theme: &Path) -> Vec<PathBuf> {
 }
 
 fn look_up_icon_file_in_folder(icon_name: &str, icon_folder: &Path) -> Option<PathBuf> {
+    // a themed icon is a name, not a path that could climb out of the theme folder
+    if icon_name.is_empty()
+        || icon_name == "."
+        || icon_name == ".."
+        || icon_name.contains('/')
+        || icon_name.contains('\\')
+    {
+        return None;
+    }
+
     for extension in ["svg", "png"] {
         let icon_file = icon_folder.join(format!("{icon_name}.{extension}"));
 

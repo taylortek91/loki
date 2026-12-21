@@ -19,8 +19,10 @@ pub fn find() -> Vec<PathBuf> {
     };
 
     for dir in system.split(':') {
-        if !dir.is_empty() {
-            dirs.push(PathBuf::from(dir));
+        let path = PathBuf::from(dir);
+
+        if path.is_absolute() {
+            dirs.push(path);
         }
     }
 
@@ -28,10 +30,12 @@ pub fn find() -> Vec<PathBuf> {
 }
 
 fn data_home() -> Option<PathBuf> {
-    if let Ok(dir) = env::var("XDG_DATA_HOME")
-        && !dir.is_empty()
-    {
-        return Some(PathBuf::from(dir));
+    if let Ok(dir) = env::var("XDG_DATA_HOME") {
+        let path = PathBuf::from(dir);
+
+        if path.is_absolute() {
+            return Some(path);
+        }
     }
 
     let home = env::var("HOME").ok()?;

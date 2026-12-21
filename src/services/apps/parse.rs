@@ -17,8 +17,17 @@ pub fn id(applications: &Path, path: &Path) -> Option<String> {
     Some(id)
 }
 
+// a desktop file is a few lines; a huge or hostile one is skipped
+const MAX_DESKTOP_FILE: u64 = 1024 * 1024;
+
 // none for files that are not programs, or that ask not to be shown in menus
 pub fn read(path: &Path, icon_folders: &[Vec<PathBuf>]) -> Option<DesktopApp> {
+    let size = fs::metadata(path).ok()?.len();
+
+    if size > MAX_DESKTOP_FILE {
+        return None;
+    }
+
     let text = fs::read_to_string(path).ok()?;
 
     let fields = main_section(&text);

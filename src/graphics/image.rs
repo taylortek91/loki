@@ -4,7 +4,7 @@ mod svg;
 
 use std::any::TypeId;
 use std::collections::HashMap;
-use std::io::Cursor;
+use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::thread;
@@ -171,8 +171,28 @@ pub fn read(path: &Path) -> Option<Bitmap> {
 
 // target is the largest box the picture will be shown in, used to rasterize
 // an svg sharply at the right size instead of a fixed one
+// a hostile or accidental huge file must not eat all memory before decoding
+const MAX_IMAGE_FILE: u64 = 128 * 1024 * 1024;
+
+// decoded pictures are bounded too; 8K is about 33 megapixels
+const MAX_IMAGE_PIXELS: u64 = 40_000_000;
+
+fn pixels_allowed(width: u32, height: u32) -> bool {
+    u64::from(width)
+        .checked_mul(u64::from(height))
+        .is_some_and(|pixels| pixels > 0 && pixels <= MAX_IMAGE_PIXELS)
+}
+
 fn read_for(path: &Path, target: Option<(u32, u32)>) -> Option<Bitmap> {
-    let bytes = std::fs::read(path).ok()?;
+    let file = std::fs::File::open(path).ok()?;
+
+    let mut bytes = Vec::new();
+
+    file.take(MAX_IMAGE_FILE + 1).read_to_end(&mut bytes).ok()?;
+
+    if bytes.len() as u64 > MAX_IMAGE_FILE {
+        return None;
+    }
 
     // the file's first bytes say its format, whatever its name ends in
     if bytes.starts_with(&PNG_SIGNATURE) {
@@ -205,6 +225,12 @@ fn decode_png(bytes: &[u8]) -> Option<Bitmap> {
     decoder.set_transformations(Transformations::normalize_to_color8());
 
     let mut reader = decoder.read_info().ok()?;
+
+    let info = reader.info();
+
+    if !pixels_allowed(info.width, info.height) {
+        return None;
+    }
 
     let size = reader.output_buffer_size()?;
 
@@ -258,9 +284,16 @@ fn decode_jpeg(bytes: &[u8]) -> Option<Bitmap> {
 
     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
 
-    let pixels = decoder.decode().ok()?;
+    // parse the headers first, so a crafted huge size is rejected before allocation
+    decoder.decode_headers().ok()?;
 
     let info = decoder.info()?;
+
+    if !pixels_allowed(u32::from(info.width), u32::from(info.height)) {
+        return None;
+    }
+
+    let pixels = decoder.decode().ok()?;
 
     let bitmap = Bitmap {
         width: u32::from(info.width),
@@ -269,4 +302,18 @@ fn decode_jpeg(bytes: &[u8]) -> Option<Bitmap> {
     };
 
     Some(bitmap)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pixel_caps_reject_hostile_dimensions() {
+        assert!(pixels_allowed(3840, 2160));
+        assert!(pixels_allowed(7680, 4320));
+        assert!(!pixels_allowed(0, 10));
+        assert!(!pixels_allowed(100_000, 100_000));
+        assert!(!pixels_allowed(u32::MAX, u32::MAX));
+    }
 }

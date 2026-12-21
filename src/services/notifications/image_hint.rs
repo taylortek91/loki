@@ -1,7 +1,7 @@
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::BufWriter;
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -44,18 +44,64 @@ pub fn read(hints: &Value) -> String {
 
 // only images saved here are removed, never a file the sender owns
 pub fn remove(image: &str) {
+    let Some(folder) = folder() else {
+        return;
+    };
+
     let path = Path::new(image);
 
-    if path.parent() == Some(&folder()) {
+    if path.parent() == Some(folder.as_path()) {
         let _ = fs::remove_file(path);
     }
 }
 
-fn folder() -> PathBuf {
-    let runtime_directory =
-        env::var_os("XDG_RUNTIME_DIR").unwrap_or_else(|| env::temp_dir().into());
+fn current_uid() -> u32 {
+    unsafe { libc::getuid() }
+}
 
-    PathBuf::from(runtime_directory).join(FOLDER)
+fn folder() -> Option<PathBuf> {
+    if let Some(runtime) = env::var_os("XDG_RUNTIME_DIR") {
+        let runtime = PathBuf::from(runtime);
+
+        if runtime.is_absolute() {
+            return Some(runtime.join(FOLDER));
+        }
+    }
+
+    // no runtime folder: keep a private per-user folder instead of a shared /tmp name
+    let folder = env::temp_dir().join(format!("loki-notifications-{}", current_uid()));
+
+    ensure_private_folder(&folder)?;
+
+    Some(folder)
+}
+
+// creates or checks a folder only this user can use, refusing symlinks and other owners
+fn ensure_private_folder(folder: &Path) -> Option<()> {
+    match fs::symlink_metadata(folder) {
+        Ok(metadata) => {
+            if metadata.file_type().is_symlink()
+                || !metadata.is_dir()
+                || metadata.uid() != current_uid()
+            {
+                return None;
+            }
+
+            fs::set_permissions(folder, fs::Permissions::from_mode(0o700)).ok()?;
+        }
+
+        Err(_) => {
+            if let Some(parent) = folder.parent() {
+                fs::create_dir_all(parent).ok()?;
+            }
+
+            let mut builder = fs::DirBuilder::new();
+            builder.mode(0o700);
+            builder.create(folder).ok()?;
+        }
+    }
+
+    Some(())
 }
 
 // a notification image is an icon, not a wallpaper; keep hostile hints from
@@ -147,9 +193,9 @@ fn save(hint: &Value) -> Option<PathBuf> {
         }
     }
 
-    let folder = folder();
+    let folder = folder()?;
 
-    fs::create_dir_all(&folder).ok()?;
+    ensure_private_folder(&folder)?;
 
     let number = NEXT_NAME.fetch_add(1, Ordering::Relaxed);
 
